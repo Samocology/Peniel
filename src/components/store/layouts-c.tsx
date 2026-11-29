@@ -733,6 +733,8 @@ function ProductCard({
     isCinematic ? "hover:-translate-y-2 hover:shadow-2xl" : "hover:-translate-y-1 hover:shadow-xl",
   ].join(" ");
 
+  const mediaAspect = tall || fashion ? "aspect-[3/4]" : "aspect-[4/3]";
+
   return (
     <ItemLink
       vendor={v}
@@ -750,7 +752,7 @@ function ProductCard({
           label={p.name}
           image={p.images?.[0]}
           className={[
-            tall || fashion ? "aspect-[3/4]" : "aspect-[4/3]",
+            mediaAspect,
             "w-full transition-transform duration-700 group-hover:scale-[1.04]",
           ].join(" ")}
         />
@@ -792,18 +794,20 @@ function ProductCard({
         </span>
       </div>
 
-      <div className="store-product-copy p-3.5 sm:p-4 sm:p-5">
-        <p className="truncate text-sm font-semibold tracking-tight sm:text-[15px]">{p.name}</p>
+      <div className="store-product-copy p-3 sm:p-4 lg:p-5 min-h-[120px] flex flex-col justify-between">
+        <div>
+          <p className="truncate text-sm font-semibold tracking-tight sm:text-base lg:text-[15px]">{p.name}</p>
 
-        {p.desc && !fashion && (
-          <p className="mt-1.5 line-clamp-2 text-xs leading-5 opacity-50">{p.desc}</p>
-        )}
+          {p.desc && !fashion && (
+            <p className="mt-1.5 line-clamp-2 text-xs leading-5 opacity-50 sm:line-clamp-3">{p.desc}</p>
+          )}
+        </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <p className="text-sm font-bold tabular-nums" style={{ color: th.accent }}>
+        <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: th.line }}>
+          <p className="text-sm font-bold tabular-nums sm:text-base" style={{ color: th.accent }}>
             {naira(p.price)}
           </p>
-          <span className="text-[9px] font-medium uppercase tracking-wider opacity-40">
+          <span className="text-[9px] font-medium uppercase tracking-wider opacity-40 sm:text-[10px]">
             View item
           </span>
         </div>
@@ -844,85 +848,113 @@ function CatalogBlock({ vendor: v, tpl }: P) {
   switch (tpl.catalog) {
     case "list":
       return (
-        <div className="space-y-12 sm:space-y-16">
+        <div className="space-y-8 sm:space-y-12">
           {v.groups.map((group, groupIndex) => {
             const groupItems = items.filter((p) => p.group === group);
             if (!groupItems.length) return null;
 
             return (
               <div key={group}>
-                <div className="mb-5 flex items-end justify-between gap-4">
+                <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
                   <div>
                     <Eyebrow color={th.accent}>
                       {String(groupIndex + 1).padStart(2, "0")} / COLLECTION
                     </Eyebrow>
                     <h3
-                      className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
+                      className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
                       style={{ fontFamily: th.heading }}
                     >
                       {group}
                     </h3>
                   </div>
-                  <span className="pb-1 text-[10px] uppercase tracking-wider opacity-45">
-                    {groupItems.length} items
+                  <span className="text-[10px] uppercase tracking-wider opacity-45 sm:pb-1">
+                    {groupItems.length} {groupItems.length === 1 ? "item" : "items"}
                   </span>
                 </div>
 
-                <div className="mb-5 h-px" style={{ background: th.line }} />
+                <div className="mb-4 h-px" style={{ background: th.line }} />
 
-                <div className="grid gap-3">
+                <div className="space-y-3" role="list">
                   {groupItems.map((p, i) => (
                     <ItemLink
                       key={p.id}
                       vendor={v}
                       product={p}
-                      className="group block overflow-hidden rounded-3xl border transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl"
+                      className="group flex overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-xl"
                       style={{
                         borderColor: th.line,
                         background: th.bg,
                       }}
                     >
-                      <div className="flex flex-col gap-4 p-3.5 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
-                        <div className="relative w-full shrink-0 overflow-hidden rounded-xl sm:w-28">
-                          <ItemArt
-                            vendor={v}
-                            seed={i + groupIndex * 3}
-                            label={p.name}
-                            image={p.images?.[0]}
-                            className="aspect-[16/10] w-full sm:aspect-square"
-                          />
-                        </div>
+                      <div
+                        className="relative shrink-0 overflow-hidden bg-muted transition-transform duration-500 group-hover:scale-[1.02]"
+                        style={{ width: "100%", minHeight: "120px" }}
+                      >
+                        <ItemArt
+                          vendor={v}
+                          seed={i + groupIndex * 3}
+                          label={p.name}
+                          image={p.images?.[0]}
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-transparent" />
+                        {p.tag && (
+                          <span
+                            className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[8px] font-bold uppercase tracking-wider"
+                            style={{
+                              background: th.accent,
+                              color: th.accentInk,
+                            }}
+                          >
+                            {p.tag}
+                          </span>
+                        )}
+                      </div>
 
-                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                          <div className="min-w-0 flex-1">
-                            <h4 className="text-base font-semibold sm:text-lg">{p.name}</h4>
-                            {p.desc && (
-                              <p className="mt-1.5 max-w-lg text-xs leading-6 opacity-55 sm:text-sm">
-                                {p.desc}
-                              </p>
-                            )}
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:px-5">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <h4 className="text-base font-semibold tracking-tight sm:text-lg truncate">{p.name}</h4>
+
+                          {p.desc && (
+                            <p className="line-clamp-2 text-sm leading-5 opacity-60 sm:line-clamp-3">
+                              {p.desc}
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] opacity-50">
                             {p.meta && (
-                              <span className="mt-2 inline-flex items-center gap-1.5 text-[10px] opacity-55">
+                              <span className="inline-flex items-center gap-1.5">
                                 <Clock className="size-3" />
                                 {p.meta}
                               </span>
                             )}
+                            {p.group && (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5" style={{ borderColor: th.line }}>
+                                {p.group}
+                              </span>
+                            )}
                           </div>
+                        </div>
 
-                          <div className="flex shrink-0 items-center justify-between gap-4 border-t pt-3 sm:min-w-[130px] sm:flex-col sm:items-end sm:border-0 sm:pt-0">
-                            <div className="sm:text-right">
-                              <p className="text-[9px] uppercase tracking-wider opacity-45">
-                                Price
-                              </p>
-                              <p
-                                className="mt-1 text-lg font-bold tabular-nums"
-                                style={{ color: th.accent }}
-                              >
-                                {naira(p.price)}
-                              </p>
-                            </div>
-                            <ArrowRight className="size-4" style={{ color: th.accent }} />
+                        <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end">
+                          <div className="text-right">
+                            <p className="text-[10px] uppercase tracking-wider opacity-40 sm:hidden">Price</p>
+                            <p
+                              className="mt-0.5 text-lg font-bold tabular-nums"
+                              style={{ color: th.accent }}
+                            >
+                              {naira(p.price)}
+                            </p>
                           </div>
+                          <span
+                            className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:scale-110"
+                            style={{
+                              background: th.accent,
+                              color: th.accentInk,
+                            }}
+                          >
+                            <ArrowUpRight className="size-4" />
+                          </span>
                         </div>
                       </div>
                     </ItemLink>
@@ -936,10 +968,10 @@ function CatalogBlock({ vendor: v, tpl }: P) {
 
     case "masonry":
       return (
-        <div className="columns-2 gap-3 sm:gap-5 md:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid sm:[&>*]:mb-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*:nth-child(3n+1)]:lg:row-span-2 [&>*:nth-child(3n+2)]:lg:col-span-2 [&>*:nth-child(3n+3)]:lg:row-span-2">
           {items.map((p, i) => (
-            <div key={p.id}>
-              <ProductCard vendor={v} product={p} index={i} tall={i % 3 === 0} />
+            <div key={p.id} className="min-h-[220px] sm:min-h-[240px] lg:min-h-[260px]">
+              <ProductCard vendor={v} product={p} index={i} tall />
             </div>
           ))}
         </div>
@@ -966,9 +998,12 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                   </span>
                 </div>
 
-                <div className="hide-scrollbar flex snap-x gap-4 overflow-x-auto pb-4">
+                <div className="hide-scrollbar flex snap-x gap-3 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0">
                   {groupItems.map((p, i) => (
-                    <div key={p.id} className="w-[220px] shrink-0 snap-start sm:w-64">
+                    <div
+                      key={p.id}
+                      className="w-full shrink-0 snap-start sm:w-64 md:w-72 lg:w-80 min-w-[200px] sm:min-w-[240px]"
+                    >
                       <ProductCard vendor={v} product={p} index={i} />
                     </div>
                   ))}
@@ -982,7 +1017,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
     case "board":
       return (
         <div
-          className="grid gap-x-12 gap-y-10 rounded-2xl border p-5 sm:grid-cols-2 sm:p-10"
+          className="grid gap-4 sm:gap-6 lg:gap-x-12 lg:gap-y-10 rounded-2xl border p-4 sm:p-6 lg:p-10"
           style={{
             background: th.soft,
             borderColor: th.line,
@@ -995,12 +1030,12 @@ function CatalogBlock({ vendor: v, tpl }: P) {
             return (
               <div key={group}>
                 <h3
-                  className="mb-4 border-b pb-3 text-lg font-semibold"
+                  className="mb-3 border-b pb-3 text-base font-semibold sm:text-lg"
                   style={{ fontFamily: th.heading, borderColor: th.accent }}
                 >
                   {group}
                 </h3>
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {groupItems.map((p) => (
                     <ItemLink
                       key={p.id}
@@ -1008,9 +1043,9 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                       product={p}
                       className="flex items-baseline gap-2 text-sm transition-opacity hover:opacity-65"
                     >
-                      <span className="font-medium">{p.name}</span>
+                      <span className="font-medium truncate">{p.name}</span>
                       <span className="flex-1 border-b border-dotted opacity-30" />
-                      <span className="font-semibold tabular-nums">{naira(p.price)}</span>
+                      <span className="font-semibold tabular-nums whitespace-nowrap">{naira(p.price)}</span>
                     </ItemLink>
                   ))}
                 </div>
@@ -1022,15 +1057,14 @@ function CatalogBlock({ vendor: v, tpl }: P) {
 
     case "bento":
       return (
-        <div className="grid auto-rows-[180px] grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-4 md:auto-rows-[200px] lg:auto-rows-[240px] [&>*:nth-child(1)]:col-span-2 [&>*:nth-child(1)]:md:row-span-2 [&>*:nth-child(1)]:lg:row-span-2 [&>*:nth-child(4)]:col-span-2 [&>*:nth-child(4)]:md:row-span-1">
           {items.map((p, i) => (
             <ItemLink
               key={p.id}
               vendor={v}
               product={p}
               className={[
-                "group relative overflow-hidden rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1",
-                i === 0 ? "col-span-2 row-span-2" : i === 3 ? "col-span-2" : "",
+                "group relative overflow-hidden rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 min-h-[180px] sm:min-h-[200px] md:min-h-[200px] lg:min-h-[240px]",
               ].join(" ")}
               style={{
                 background: i % 2 === 0 ? th.soft : th.accent,

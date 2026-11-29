@@ -218,13 +218,15 @@ export function mapBackendVendor(value: unknown): Vendor | null {
     "logoObjectKey",
   );
 
+  // Also check vendor root for direct logo fields
+  const rootLogoKey = getString(value, "logo_object_key", "logoObjectKey", "logo_url", "logoUrl", "logo");
   const coverKey = getString(
     storefront,
     "cover_object_key",
     "coverObjectKey",
   );
 
-  const logoUrl = buildR2Url(logoKey);
+  const logoUrl = buildR2Url(logoKey) ?? buildR2Url(rootLogoKey);
   const coverUrl = buildR2Url(coverKey);
 
   const theme = extractTheme(storefront);
