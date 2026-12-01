@@ -30,9 +30,9 @@ import {
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SectionHeading, Stars, VendorCard, Verified, VendorLogo } from "@/components/site/bits";
-import { categories, vendors as seedVendors, type Vendor, type Product } from "@/lib/data";
+import { categories, type Vendor, type Product } from "@/lib/data";
 import { fetchBackendVendors, mapBackendVendor } from "@/lib/backend-catalog";
-import { useApp } from "@/lib/peniel-store";
+import { removeVendorFromList, upsertVendorInList } from "@/lib/storefront";
 import { supabase } from "@/lib/supabase";
 
 const sorts = ["Recommended", "Popular", "Top Rated", "New", "Nearest"];
@@ -88,7 +88,7 @@ type ViewMode = "grid" | "list";
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function vendorIsOpen(vendor: (typeof seedVendors)[number], now = new Date()) {
+function vendorIsOpen(vendor: Vendor, now = new Date()) {
 	const hours = vendor.hours;
 
 	if (/24\s*\/\s*7/i.test(hours)) return true;
@@ -155,7 +155,7 @@ function vendorIsOpen(vendor: (typeof seedVendors)[number], now = new Date()) {
 		: currentTime >= start || currentTime < end;
 }
 
-function vendorIsOpenToday(vendor: (typeof seedVendors)[number], now = new Date()) {
+function vendorIsOpenToday(vendor: Vendor, now = new Date()) {
 	if (/24\s*\/\s*7/i.test(vendor.hours)) return true;
 
 	const schedule = vendor.hours.match(/^\s*((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b.*?):\s*/i)?.[1];
@@ -233,49 +233,42 @@ export const Route = createFileRoute("/marketplace")({
 });
 
 function Marketplace() {
-	const app = useApp();
-
 	const [marketVendors, setMarketVendors] = useState<Vendor[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [reloadKey, setReloadKey] = useState(0);
 
 	useEffect(() => {
 		let active = true;
 		setLoading(true);
+		setError(null);
+		// Supabase (via /api/vendors) is the sole source of truth for the
+		// production marketplace. We never substitute demo/seed vendors or
+		// merge stale local records when the live request fails or is empty.
 		void fetchBackendVendors()
 			.then((liveVendors) => {
 				if (!active) return;
-				// Merge custom vendors from local store
-				const customVendors = app.customVendors ?? [];
-				const allVendors = [...customVendors, ...liveVendors];
-				// Deduplicate by slug (custom vendors take precedence)
+				// Deduplicate defensively by slug (live data only).
 				const seen = new Set<string>();
-				const deduped = allVendors.filter((v) => {
+				const deduped = liveVendors.filter((v) => {
 					if (seen.has(v.slug)) return false;
 					seen.add(v.slug);
 					return true;
 				});
-				if (deduped.length === 0) {
-					console.warn(
-						"Marketplace: No vendors found from API or local store. Using seed vendors as fallback.",
-					);
-					setMarketVendors(seedVendors);
-				} else {
-					setMarketVendors(deduped);
-				}
+				setMarketVendors(deduped);
 				setLoading(false);
 			})
-			.catch((error) => {
-				console.error("Could not load live marketplace data", error);
-				if (active) {
-					console.warn("Marketplace: API failed, using seed vendors as fallback.");
-					setMarketVendors(seedVendors);
-					setLoading(false);
-				}
+			.catch((err) => {
+				if (!active) return;
+				console.error("Could not load live marketplace data", err);
+				setMarketVendors([]);
+				setError(err instanceof Error ? err.message : "Could not load businesses.");
+				setLoading(false);
 			});
 		return () => {
 			active = false;
 		};
-	}, [app.customVendors]);
+	}, [reloadKey]);
 
 	// Realtime subscription for new vendors
 	useEffect(() => {
@@ -283,6 +276,21 @@ function Marketplace() {
 			console.debug("Marketplace: Supabase not available, skipping realtime subscription");
 			return;
 		}
+
+		// Refetch the authoritative list (with relations) so a partial realtime
+		// row never strips products/branding from an existing card.
+		const refetch = () => {
+			void fetchBackendVendors()
+				.then((list) => {
+					const seen = new Set<string>();
+					setMarketVendors(
+						list.filter((v) => (seen.has(v.slug) ? false : (seen.add(v.slug), true))),
+					);
+				})
+				.catch(() => {
+					// Ignore: the next full load will reconcile.
+				});
+		};
 
 		const channel = supabase
 			.channel("marketplace-vendors")
@@ -294,16 +302,55 @@ function Marketplace() {
 					table: "vendors",
 					filter: "status=eq.active",
 				},
-				async (payload) => {
-					const newVendor = payload.new as Record<string, unknown>;
+				(payload) => {
+					const newVendor = payload.new as Record<string, unknown> | null;
 					if (!newVendor || !newVendor["slug"]) return;
-
-					setMarketVendors((prev) => {
-						if (prev.some((v) => v.slug === newVendor["slug"])) return prev;
-						const mapped = mapBackendVendor(newVendor);
-						if (!mapped) return prev;
-						return [mapped, ...prev];
-					});
+					const mapped = mapBackendVendor(newVendor);
+					if (!mapped) return;
+					setMarketVendors((prev) => upsertVendorInList(prev, mapped));
+				},
+			)
+			.on(
+				"postgres_changes",
+				{
+					event: "UPDATE",
+					schema: "public",
+					table: "vendors",
+				},
+				(payload) => {
+					// Upsert active vendors; drop vendors that are no longer active.
+					const updated = payload.new as Record<string, unknown> | null;
+					if (!updated) return;
+					const slug = typeof updated["slug"] === "string" ? updated["slug"] : undefined;
+					const id = typeof updated["id"] === "string" ? updated["id"] : undefined;
+					if (updated["status"] !== "active") {
+						setMarketVendors((prev) => removeVendorFromList(prev, { id, slug }));
+						return;
+					}
+					// The realtime row has no relations; refetch to keep cards intact.
+					refetch();
+				},
+			)
+			.on(
+				"postgres_changes",
+				{
+					event: "DELETE",
+					schema: "public",
+					table: "vendors",
+				},
+				(payload) => {
+					// Realtime DELETE payloads may only carry the primary key under
+					// RLS. Remove by id and/or slug; if neither is present, refetch the
+					// authoritative list from Supabase.
+					const oldVendor = payload.old as Record<string, unknown> | null;
+					const slug =
+						typeof oldVendor?.["slug"] === "string" ? oldVendor["slug"] : undefined;
+					const id = typeof oldVendor?.["id"] === "string" ? oldVendor["id"] : undefined;
+					if (slug || id) {
+						setMarketVendors((prev) => removeVendorFromList(prev, { id, slug }));
+						return;
+					}
+					refetch();
 				},
 			)
 			.subscribe((status) => {
@@ -745,6 +792,21 @@ function Marketplace() {
 									<div className="size-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
 									<p className="text-sm font-medium">Loading businesses…</p>
 								</div>
+							</div>
+						) : error ? (
+							<div className="col-span-full rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-10 text-center sm:px-6 sm:py-12">
+								<MapPin className="mx-auto size-6 text-destructive" />
+								<p className="mt-3 font-semibold">We couldn’t load businesses</p>
+								<p className="mt-1 text-sm text-muted-foreground">{error}</p>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="mt-4 rounded-xl"
+									onClick={() => setReloadKey((key) => key + 1)}
+								>
+									Try again
+								</Button>
 							</div>
 						) : locationFilteredVendors.length === 0 ? (
 							<div className="col-span-full rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center sm:px-6 sm:py-12">

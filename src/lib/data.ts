@@ -158,6 +158,14 @@ export type Vendor = {
   email: string;
   fulfilment: "order" | "booking" | "reservation";
   status: string;
+  /** Whether the storefront has a valid publication timestamp in Supabase. */
+  published?: boolean;
+  /** Storefront pause / availability flags persisted in Supabase. */
+  paused?: boolean;
+  acceptingOrders?: boolean;
+  acceptingBookings?: boolean;
+  /** Raw theme customizations saved by the vendor (only keys present in DB). */
+  themeCustomizations?: Partial<Vendor["theme"]>;
   /** storefront theme - vendor brand owns the visual, platform stays subtle */
   theme: {
     bg: string;

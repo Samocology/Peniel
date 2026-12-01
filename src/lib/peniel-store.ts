@@ -433,6 +433,27 @@ async function subscribeToVendorChanges() {
           }));
         },
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "vendors",
+        },
+        (payload: { old: { slug?: string; id?: string } | null }) => {
+          // Drop deleted vendors from local state so they cannot be resurrected.
+          // Realtime DELETE may only include the primary key, so match on id too.
+          const slug = payload.old?.slug;
+          const id = payload.old?.id;
+          if (!slug && !id) return;
+          set((state) => ({
+            ...state,
+            customVendors: (state.customVendors ?? []).filter(
+              (v) => !((slug && v.slug === slug) || (id && v.id === id)),
+            ),
+          }));
+        },
+      )
       .subscribe((status: string) => {
         if (status !== "SUBSCRIBED") {
           console.warn("Vendor realtime subscription failed:", status);

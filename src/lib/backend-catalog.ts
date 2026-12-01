@@ -1,7 +1,5 @@
 
 import {
-  getVendor,
-  vendors as demoVendors,
   type BusinessType,
   type Product,
   type StoreLayout,
@@ -9,6 +7,49 @@ import {
 } from "./data";
 
 type JsonRecord = Record<string, unknown>;
+
+// Neutral structural fallback for real (database) vendors. It must never carry
+// demo branding (logo/cover/theme/name) into a production vendor record.
+const NEUTRAL_THEME: Vendor["theme"] = {
+  bg: "#ffffff",
+  ink: "#111827",
+  accent: "#14532d",
+  accentInk: "#ffffff",
+  soft: "#f0fdf4",
+  line: "rgba(0,0,0,0.1)",
+  radius: "0.75rem",
+  heading: "var(--font-display)",
+};
+
+function neutralVendor(slug: string): Vendor {
+  return {
+    slug,
+    name: "",
+    tagline: "",
+    about: "",
+    type: "restaurant",
+    categorySlug: "",
+    categoryLabel: "",
+    layout: "grid",
+    cover: "",
+    monogram: "",
+    verified: false,
+    featured: false,
+    rating: 0,
+    reviews: 0,
+    orders: "New on Peniel",
+    location: "",
+    hours: "",
+    delivery: "",
+    phone: "",
+    email: "",
+    fulfilment: "order",
+    status: "active",
+    theme: NEUTRAL_THEME,
+    groups: [],
+    products: [],
+  };
+}
 
 const businessTypes: BusinessType[] = [
   "restaurant",
@@ -169,12 +210,9 @@ export function mapBackendVendor(value: unknown): Vendor | null {
   // Preserve the real backend vendor ID for vendor-scoped review APIs.
   const id = getString(value, "id");
 
-  // Keep demo data only as a structural fallback for fields not supplied
-  // by the backend. Never use its logo or cover for another vendor.
-  const demo = getVendor(slug);
-  const fallback = demo ?? demoVendors[0];
-
-  if (!fallback) return null;
+  // Neutral structural fallback for fields not supplied by the backend.
+  // Never uses demo branding for a real vendor.
+  const fallback = neutralVendor(slug);
 
   const name = getString(value, "name") ?? fallback.name;
 
@@ -288,6 +326,12 @@ export function mapBackendVendor(value: unknown): Vendor | null {
       ? { ...fallback.theme, ...theme }
       : fallback.theme,
 
+    ...(theme ? { themeCustomizations: theme } : {}),
+
+    published:
+      typeof storefront?.["published_at"] === "string" &&
+      String(storefront["published_at"]).trim().length > 0,
+
     verified: false,
     featured: false,
     rating: 0,
@@ -321,6 +365,7 @@ export async function fetchBackendVendors(
     `/api/vendors${queryString ? `?${queryString}` : ""}`,
     {
       credentials: "same-origin",
+      cache: "no-store",
     },
   );
 

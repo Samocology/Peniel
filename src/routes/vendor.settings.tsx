@@ -199,6 +199,26 @@ function VendorSettings() {
       return;
     }
 
+    // Persist publication status and brand colour to Supabase (storefronts
+    // table) so they survive across devices and are reflected in the public
+    // storefront record. Previously these lived only in localStorage.
+    const storefrontResult = await vendorsApi.updateStorefront(liveVendor.id, {
+      publish: f.get("published") === "on",
+      theme: { accent: brandColor },
+      // Persist pause / availability so customers on any device see them.
+      deliverySettings: {
+        paused: f.get("paused") === "on",
+        acceptingOrders: f.get("acceptingOrders") === "on",
+        acceptingBookings: f.get("acceptingBookings") === "on",
+      },
+    });
+    if (!storefrontResult.ok) {
+      toast.error(
+        storefrontResult.error || "Business details saved, but storefront settings could not be saved.",
+      );
+      return;
+    }
+
     app.saveProfile({
       name: g("name"),
       tagline: g("tagline"),

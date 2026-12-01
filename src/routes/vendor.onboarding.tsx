@@ -311,6 +311,18 @@ function Onboarding() {
         if (failedProducts.length > 0) {
           toast.error(`Some products could not be saved: ${failedProducts.join(", ")}. You can add them manually from your dashboard.`);
         }
+        // Publish the storefront so the saved template, theme and branding
+        // (logo/cover object keys) become readable by the public marketplace
+        // and the customer-facing storefront (storefront RLS requires
+        // published_at to be set). Without this the storefront record is
+        // hidden from anonymous reads and the vendor appears unbranded.
+        const publishResult = await vendorsApi.updateStorefront(createdVendorId, { publish: true });
+        if (!publishResult.ok) {
+          toast.error(
+            publishResult.error ||
+              "Your storefront was created but could not be published. Please publish it from Store settings.",
+          );
+        }
       }
       const selectedCategoryInfo = categories.find((item) => item.slug === categorySlug);
       app.addCustomVendor({

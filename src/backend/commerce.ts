@@ -141,7 +141,7 @@ async function getPublicVendors(request: Request, env: BackendEnv) {
   const url = new URL(request.url);
   const slug = url.searchParams.get("slug")?.trim().toLowerCase();
   const select =
-    "id,slug,name,description,business_type,location,phone,fulfilment,categories(slug,name),storefronts(template_id,layout,theme,logo_object_key,cover_object_key,opening_hours),products(id,name,description,group_name,price_minor,currency,attributes),reviews(rating)";
+    "id,slug,name,description,business_type,location,phone,fulfilment,categories(slug,name),storefronts(template_id,layout,theme,logo_object_key,cover_object_key,opening_hours,published_at,delivery_settings),products(id,name,description,group_name,price_minor,currency,attributes),reviews(rating)";
   const queryParams = new URLSearchParams({
     select,
     status: "eq.active",
@@ -188,7 +188,7 @@ async function getPublicVendors(request: Request, env: BackendEnv) {
 async function getOwnedVendors(env: BackendEnv, identity: Identity) {
   const query = new URLSearchParams({
     select:
-      "id,slug,name,description,business_type,location,phone,fulfilment,status,categories(slug,name),storefronts(logo_object_key,cover_object_key,layout,template_id,theme)",
+      "id,slug,name,description,business_type,location,phone,fulfilment,status,categories(slug,name),storefronts(logo_object_key,cover_object_key,layout,template_id,theme,published_at,delivery_settings)",
     owner_id: `eq.${identity.id}`,
     order: "created_at.desc",
     limit: "50",
@@ -334,7 +334,12 @@ async function createVendor(request: Request, env: BackendEnv, identity: Identit
       serviceToken,
       {
         method: "POST",
-        body: JSON.stringify({ vendor_id: vendorId, template_id: templateId, layout }),
+        body: JSON.stringify({
+          vendor_id: vendorId,
+          template_id: templateId,
+          layout,
+          published_at: new Date().toISOString(),
+        }),
       },
       true,
     ),
