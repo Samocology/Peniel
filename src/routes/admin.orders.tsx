@@ -83,10 +83,14 @@ function OrderMetric({
 
 function AdminOrders() {
   const [filter, setFilter] = useState("All");
-  const { data: orders = [], loading, error } = useAdminOrders();
+  const { data: orderData, loading, error } = useAdminOrders();
+  const orders = useMemo(() => orderData ?? [], [orderData]);
 
   const visibleOrders = useMemo(
-    () => (orders ?? []).filter((o) => filter === "All" || o.status.toLowerCase() === filter.toLowerCase()),
+    () =>
+      (orders ?? []).filter(
+        (o) => filter === "All" || o.status.toLowerCase() === filter.toLowerCase(),
+      ),
     [orders, filter],
   );
 

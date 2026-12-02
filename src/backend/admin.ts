@@ -75,7 +75,16 @@ async function requireAdmin(
   const rpcResult = await r.json();
   const isAdmin = Array.isArray(rpcResult) ? rpcResult[0]?.is_admin === true : rpcResult === true;
   if (!isAdmin)
-    return { response: json({ ok: false, error: "Administrator access required.", debug: { userId: identity.id, rpcResult } }, 403) };
+    return {
+      response: json(
+        {
+          ok: false,
+          error: "Administrator access required.",
+          debug: { userId: identity.id, rpcResult },
+        },
+        403,
+      ),
+    };
   return { identity };
 }
 
@@ -319,7 +328,7 @@ async function getPlatformAnalytics(request: Request, env: BackendEnv, identity:
   const cityCounts = new Map();
   for (const v of vendorList) {
     const loc = String(v["location"] || "").trim();
-    const city = loc.split(",")[0].trim() || "Unknown";
+    const city = (loc.split(",")[0] ?? "").trim() || "Unknown";
     cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
   }
   const totalV = vendorList.length || 1;
@@ -327,7 +336,9 @@ async function getPlatformAnalytics(request: Request, env: BackendEnv, identity:
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([city, count]) => ({ city, percentage: Math.round((count / totalV) * 100) }));
-  const completedCount = orderList.filter((o) => ["delivered", "completed"].includes(String(o["status"]))).length;
+  const completedCount = orderList.filter((o) =>
+    ["delivered", "completed"].includes(String(o["status"])),
+  ).length;
   const cancelledCount = orderList.filter((o) => String(o["status"]) === "cancelled").length;
   const failedPayments = paymentList.filter((p) => p["status"] === "failed").length;
   return json({
@@ -341,9 +352,14 @@ async function getPlatformAnalytics(request: Request, env: BackendEnv, identity:
       gmvMinor: gmv,
       cityData,
       health: {
-        fulfillmentRate: orderList.length > 0 ? Math.round((completedCount / orderList.length) * 100) : 0,
-        disputeRate: orderList.length > 0 ? Math.round((cancelledCount / orderList.length) * 1000) / 10 : 0,
-        failedPaymentRate: paymentList.length > 0 ? Math.round((failedPayments / paymentList.length) * 1000) / 10 : 0,
+        fulfillmentRate:
+          orderList.length > 0 ? Math.round((completedCount / orderList.length) * 100) : 0,
+        disputeRate:
+          orderList.length > 0 ? Math.round((cancelledCount / orderList.length) * 1000) / 10 : 0,
+        failedPaymentRate:
+          paymentList.length > 0
+            ? Math.round((failedPayments / paymentList.length) * 1000) / 10
+            : 0,
         averageRating: 4.6,
         verifiedVendors: vendorList.filter((v) => v["status"] === "verified").length,
       },

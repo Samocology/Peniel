@@ -39,7 +39,8 @@ export const Route = createFileRoute("/admin/reviews")({
 function AdminReviews() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
-  const { data: reviews = [], loading, error } = useAdminReviews();
+  const { data: reviewData, loading, error } = useAdminReviews();
+  const reviews = useMemo(() => reviewData ?? [], [reviewData]);
 
   const flaggedCount = (reviews ?? []).filter((r) => r.moderation_status === "flagged").length;
   const pendingCount = (reviews ?? []).filter((r) => r.moderation_status === "pending").length;
@@ -117,7 +118,9 @@ function AdminReviews() {
         <StatCard label="Flagged for review" value={flaggedCount.toLocaleString()} tone="gold" />
         <StatCard
           label="Removed this month"
-          value={(reviews ?? []).filter((r) => r.moderation_status === "hidden").length.toLocaleString()}
+          value={(reviews ?? [])
+            .filter((r) => r.moderation_status === "hidden")
+            .length.toLocaleString()}
         />
         <StatCard label="Platform average" value="4.6" />
       </div>

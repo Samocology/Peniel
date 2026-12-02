@@ -14,6 +14,7 @@ import {
   type AdminPromotion,
   type AdminPayout,
   type AdminReview,
+  type AdminTransaction,
   type AdminVendor,
   type AdminVerification,
 } from "./api-client";
@@ -29,7 +30,7 @@ function useAdminRealtimeSubscription<T>(
   filter: string,
   onChange: (payload: { new: T; old: T; eventType: string }) => void,
 ) {
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || !supabase) return;
@@ -351,7 +352,12 @@ export function useAdminCategories() {
       active = false;
     };
   }, []);
-  return state;
+  return {
+    ...state,
+    updateData: (update: (current: AdminCategory[]) => AdminCategory[]) => {
+      setState((prev) => ({ ...prev, data: update(prev.data ?? []) }));
+    },
+  };
 }
 
 /** Live admin promotions with realtime updates. */
@@ -429,7 +435,12 @@ export function useAdminPayouts() {
       active = false;
     };
   }, []);
-  return state;
+  return {
+    ...state,
+    updateData: (update: (current: AdminPayout[]) => AdminPayout[]) => {
+      setState((prev) => ({ ...prev, data: update(prev.data ?? []) }));
+    },
+  };
 }
 
 /** Live admin disputes with realtime updates. */

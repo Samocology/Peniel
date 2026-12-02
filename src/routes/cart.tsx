@@ -94,6 +94,7 @@ function CartPage() {
                               seed={index}
                               label={l.item}
                               image={
+                                l.image ??
                                 [
                                   ...(cartVendor.products ?? []),
                                   ...(s.accounts[l.vendorSlug]?.products ?? []),
@@ -103,6 +104,12 @@ function CartPage() {
                                 )?.images?.[0]
                               }
                               className="size-16 shrink-0 rounded-xl sm:size-18"
+                            />
+                          ) : l.image ? (
+                            <img
+                              src={l.image}
+                              alt={l.item}
+                              className="size-16 shrink-0 rounded-xl bg-primary-soft object-cover sm:size-18"
                             />
                           ) : (
                             <div className="size-16 shrink-0 rounded-xl bg-primary-soft sm:size-18" />
@@ -157,36 +164,43 @@ function CartPage() {
             </div>
 
             <aside className="space-y-4 self-start lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-border bg-card p-5">
-                <p className="font-display text-lg font-bold">Order summary</p>
-                <dl className="mt-4 space-y-2.5 text-sm">
-                  {[
-                    ["Subtotal", totals.subtotal],
-                    ...(totals.discount ? [[`Promo ${s.promo}`, -totals.discount]] : []),
-                    ["Delivery", totals.delivery],
-                    ["Platform fee (2%)", totals.platformFee],
-                  ].map(([l, v]) => (
-                    <div key={l as string} className="flex justify-between">
-                      <dt className="text-muted-foreground">{l as string}</dt>
-                      <dd>{naira(v as number)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-4 flex justify-between border-t border-border pt-4">
-                  <span className="font-semibold">Total</span>
-                  <span className="font-display text-xl font-bold text-primary">
-                    {naira(totals.total)}
-                  </span>
+              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="border-b border-border px-5 py-4">
+                  <p className="font-display text-lg font-bold">Order summary</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Prices update as you change quantity
+                  </p>
                 </div>
-                <Link
-                  to="/checkout"
-                  className="mt-5 block rounded-xl bg-primary py-3.5 text-center text-sm font-bold text-primary-foreground transition hover:opacity-90"
-                >
-                  Proceed to checkout
-                </Link>
-                <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                  <ShieldCheck className="size-3.5 text-success" /> Secured by Peniel Pay
-                </p>
+                <div className="p-5">
+                  <dl className="space-y-2.5 text-sm">
+                    {[
+                      ["Subtotal", totals.subtotal],
+                      ...(totals.discount ? [[`Promo ${s.promo}`, -totals.discount]] : []),
+                      ["Delivery", totals.delivery],
+                      ["Platform fee (2%)", totals.platformFee],
+                    ].map(([l, v]) => (
+                      <div key={l as string} className="flex justify-between">
+                        <dt className="text-muted-foreground">{l as string}</dt>
+                        <dd>{naira(v as number)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="mt-4 flex justify-between border-t border-border pt-4">
+                    <span className="font-semibold">Total</span>
+                    <span className="font-display text-xl font-bold text-primary">
+                      {naira(totals.total)}
+                    </span>
+                  </div>
+                  <Link
+                    to="/checkout"
+                    className="mt-5 block rounded-xl bg-primary py-3.5 text-center text-sm font-bold text-primary-foreground transition hover:opacity-90"
+                  >
+                    Proceed to checkout
+                  </Link>
+                  <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                    <ShieldCheck className="size-3.5 text-success" /> Secured by Peniel Pay
+                  </p>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-border bg-card p-5">

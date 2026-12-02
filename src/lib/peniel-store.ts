@@ -489,7 +489,19 @@ async function syncCartToApi() {
   const s = app.get();
   if (!s.user) return;
   try {
-    await customersApi.updateCart(s.cart, s.promo ?? null);
+    const items = s.cart.map(
+      ({ id, vendor, vendorSlug, item, meta, qty, price, productId }) => ({
+        id,
+        vendor,
+        vendorSlug,
+        item,
+        meta,
+        qty,
+        price,
+        ...(productId ? { productId } : {}),
+      }),
+    );
+    await customersApi.updateCart(items, s.promo ?? null);
   } catch {
     // ignore sync errors, local state is authoritative
   }
@@ -748,7 +760,11 @@ export const app = {
       if (same)
         return {
           ...s,
-          cart: s.cart.map((c) => (c === same ? { ...c, qty: c.qty + line.qty } : c)),
+          cart: s.cart.map((c) =>
+            c === same
+              ? { ...c, qty: c.qty + line.qty, image: c.image ?? line.image }
+              : c,
+          ),
         };
       return { ...s, cart: [...s.cart, { ...line, id: Date.now().toString(36) }] };
     });

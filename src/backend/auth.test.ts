@@ -496,20 +496,25 @@ test("session endpoint validates the cookie with Supabase rather than trusting i
 });
 
 test("session endpoint rotates cookies after an expired access token", async () => {
-  let upstreamCalls = 0;
+  let authCalls = 0;
   const response = await withFetchMock(
     async (input) => {
-      upstreamCalls += 1;
-      if (String(input).endsWith("/auth/v1/user")) {
+      const url = String(input);
+      if (url.endsWith("/auth/v1/user")) {
+        authCalls += 1;
         return Response.json({ message: "expired" }, { status: 401 });
       }
-      assert.equal(String(input), `${env.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`);
-      return Response.json({
-        access_token: "rotated-access-token",
-        refresh_token: "rotated-refresh-token",
-        expires_in: 3600,
-        user: { id: "user-4", email: "person@example.com" },
-      });
+      if (url === `${env.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`) {
+        authCalls += 1;
+        return Response.json({
+          access_token: "rotated-access-token",
+          refresh_token: "rotated-refresh-token",
+          expires_in: 3600,
+          user: { id: "user-4", email: "person@example.com" },
+        });
+      }
+      assert.equal(url, `${env.SUPABASE_URL}/rest/v1/profiles?id=eq.user-4&select=role`);
+      return Response.json([{ role: "customer" }]);
     },
     () =>
       handleAuthRequest(
@@ -522,7 +527,7 @@ test("session endpoint rotates cookies after an expired access token", async () 
       ),
   );
 
-  assert.equal(upstreamCalls, 2);
+  assert.equal(authCalls, 2);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie") ?? "", /rotated-access-token/);
   assert.match(response.headers.get("set-cookie") ?? "", /rotated-refresh-token/);
@@ -689,8 +694,8 @@ test("Google OAuth starts PKCE and exchanges its callback code server-side", asy
   assert.equal(callbackResponse.status, 302);
   const location = new URL(callbackResponse.headers.get("location") ?? "");
   assert.equal(location.origin, "https://peniel.test");
-  assert.equal(location.pathname, "/auth/oauth/callback");
-  assert.equal(location.searchParams.get("role"), "customer");
+  assert.equal(location.pathname, "/");
+  assert.equal(location.search, "");
   const cookies = callbackResponse.headers.get("set-cookie") ?? "";
   assert.match(cookies, /peniel_access=oauth-access-token/);
   assert.match(cookies, /peniel_refresh=oauth-refresh-token/);

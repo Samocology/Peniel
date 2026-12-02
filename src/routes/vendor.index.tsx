@@ -207,6 +207,86 @@ function VendorOverview() {
 
   const liveRecentRows = (liveOrders.data ?? []).slice(0, 5);
   const hasActivity = liveRecentRows.length > 0;
+  const catalogueFirst = ["products-first", "rooms-first", "services-first"].includes(
+    dashboardConfig.layout,
+  );
+  const statCards = catalogueFirst
+    ? [
+        <StatCard
+          key="catalog"
+          label={catalogLabel}
+          value={String(vendor.products.length)}
+          hint={`Listings for ${vendor.name}`}
+          tone="gold"
+          icon={<Package className="size-4 text-gold" />}
+        />,
+        <StatCard
+          key="activity"
+          label={`Open ${activityLabel}`}
+          value={String(openOrders.length)}
+          hint="Awaiting attention or fulfilment"
+          icon={
+            vendor.fulfilment === "order" ? (
+              <ShoppingBag className="size-4 text-muted-foreground" />
+            ) : (
+              <CalendarDays className="size-4 text-muted-foreground" />
+            )
+          }
+        />,
+        <StatCard
+          key="revenue"
+          label="Net revenue"
+          value={naira(revenue)}
+          hint="After platform commission"
+          tone="primary"
+          icon={<Wallet className="size-4 text-primary" />}
+        />,
+        <StatCard
+          key="rating"
+          label="Store rating"
+          value={vendor.rating.toFixed(1)}
+          hint={`${vendor.reviews.toLocaleString()} customer reviews`}
+          icon={<Star className="size-4 text-muted-foreground" />}
+        />,
+      ]
+    : [
+        <StatCard
+          key="activity"
+          label={`Open ${activityLabel}`}
+          value={String(openOrders.length)}
+          hint="Awaiting attention or fulfilment"
+          icon={
+            vendor.fulfilment === "order" ? (
+              <ShoppingBag className="size-4 text-muted-foreground" />
+            ) : (
+              <CalendarDays className="size-4 text-muted-foreground" />
+            )
+          }
+        />,
+        <StatCard
+          key="revenue"
+          label="Net revenue"
+          value={naira(revenue)}
+          hint="After platform commission"
+          tone="primary"
+          icon={<Wallet className="size-4 text-primary" />}
+        />,
+        <StatCard
+          key="catalog"
+          label={catalogLabel}
+          value={String(vendor.products.length)}
+          hint={`Listings for ${vendor.name}`}
+          tone="gold"
+          icon={<Package className="size-4 text-gold" />}
+        />,
+        <StatCard
+          key="rating"
+          label="Store rating"
+          value={vendor.rating.toFixed(1)}
+          hint={`${vendor.reviews.toLocaleString()} customer reviews`}
+          icon={<Star className="size-4 text-muted-foreground" />}
+        />,
+      ];
 
   return (
     <DashShell
@@ -293,7 +373,15 @@ function VendorOverview() {
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold tracking-tight">Business overview</h2>
+              <h2 className="text-sm font-semibold tracking-tight">
+                {dashboardConfig.layout === "rooms-first"
+                  ? "Rooms & reservations"
+                  : dashboardConfig.layout === "services-first"
+                    ? "Services & appointments"
+                    : dashboardConfig.layout === "orders-first"
+                      ? "Orders & fulfilment"
+                      : "Products & sales"}
+              </h2>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 A snapshot of your business activity.
               </p>
@@ -306,41 +394,7 @@ function VendorOverview() {
           </div>
 
           <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard
-              label="Net revenue"
-              value={naira(revenue)}
-              hint="After platform commission"
-              tone="primary"
-              icon={<Wallet className="size-4 text-primary" />}
-            />
-
-            <StatCard
-              label={`Open ${activityLabel}`}
-              value={String(openOrders.length)}
-              hint="Awaiting attention or fulfilment"
-              icon={
-                vendor.fulfilment === "order" ? (
-                  <ShoppingBag className="size-4 text-muted-foreground" />
-                ) : (
-                  <CalendarDays className="size-4 text-muted-foreground" />
-                )
-              }
-            />
-
-            <StatCard
-              label={catalogLabel}
-              value={String(vendor.products.length)}
-              hint={`Listings for ${vendor.name}`}
-              tone="gold"
-              icon={<Package className="size-4 text-gold" />}
-            />
-
-            <StatCard
-              label="Store rating"
-              value={vendor.rating.toFixed(1)}
-              hint={`${vendor.reviews.toLocaleString()} customer reviews`}
-              icon={<Star className="size-4 text-muted-foreground" />}
-            />
+            {statCards}
           </div>
 
           {liveAnalytics.error && (
@@ -352,10 +406,11 @@ function VendorOverview() {
 
         {/* Main dashboard */}
         <div className="mt-6 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_330px]">
-          <div className="min-w-0 space-y-5">
+          <div className="flex min-w-0 flex-col gap-5">
             {/* Recent activity */}
             <Panel
               title={`Recent ${activityLabel}`}
+              className={catalogueFirst ? "order-2" : "order-1"}
               action={
                 <Link
                   to={activityRoute}
@@ -431,6 +486,7 @@ function VendorOverview() {
             {/* Catalogue */}
             <Panel
               title={`${catalogLabel} overview`}
+              className={catalogueFirst ? "order-1" : "order-2"}
               action={
                 <Link
                   to="/vendor/products"

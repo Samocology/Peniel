@@ -47,11 +47,12 @@ function VendorAnalytics() {
 
   const revenue = useLive ? liveAnalytics.data!.totalRevenue / 100 : 0;
   const completedRevenue = useLive ? liveAnalytics.data!.netRevenue / 100 : 0;
-  const orders: { status: string; mode: string; total: number }[] = [];
+  const orders: { id: string; status: string; mode: string; total: number }[] = [];
   const completed: { status: string; mode: string; total: number }[] = [];
-  const average = useLive && liveAnalytics.data!.completedOrders > 0
-    ? Math.round(liveAnalytics.data!.netRevenue / 100 / liveAnalytics.data!.completedOrders)
-    : 0;
+  const average =
+    useLive && liveAnalytics.data!.completedOrders > 0
+      ? Math.round(liveAnalytics.data!.netRevenue / 100 / liveAnalytics.data!.completedOrders)
+      : 0;
 
   const statusCounts: OrderStatus[] = [
     "New",

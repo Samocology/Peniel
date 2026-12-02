@@ -51,7 +51,8 @@ function AdminPromotions() {
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [vendorSearch, setVendorSearch] = useState("");
   const [campaignSearch, setCampaignSearch] = useState("");
-  const { data: promotions = [], loading, error } = useAdminPromotions();
+  const { data: promotionData, loading, error } = useAdminPromotions();
+  const promotions = useMemo(() => promotionData ?? [], [promotionData]);
 
   const activeCount = (promotions ?? []).filter((c) => c.active).length;
   const scheduledCount = (promotions ?? []).filter((c) => !c.active).length;

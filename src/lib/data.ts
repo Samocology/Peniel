@@ -125,6 +125,7 @@ export type Product = {
   meta?: string;
   group: string;
   sizes?: string[];
+  colors?: string[];
   images?: string[];
 };
 
@@ -825,6 +826,7 @@ export type CartLine = {
   qty: number;
   price: number;
   productId?: string;
+  image?: string | undefined;
 };
 
 export const cartLines: CartLine[] = [

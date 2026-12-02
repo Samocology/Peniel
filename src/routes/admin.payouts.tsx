@@ -62,11 +62,14 @@ function PayoutMetric({
 
 function AdminPayouts() {
   const [filter, setFilter] = useState<string>("All");
-  const { data: payouts = [], loading, error } = useAdminPayouts();
+  const { data: payoutData, loading, error, updateData: updatePayouts } = useAdminPayouts();
+  const payouts = useMemo(() => payoutData ?? [], [payoutData]);
 
   const visiblePayouts = useMemo(
     () =>
-      (payouts ?? []).filter((p) => filter === "All" || p.status.toLowerCase() === filter.toLowerCase()),
+      (payouts ?? []).filter(
+        (p) => filter === "All" || p.status.toLowerCase() === filter.toLowerCase(),
+      ),
     [payouts, filter],
   );
 
@@ -79,7 +82,7 @@ function AdminPayouts() {
       toast.error(result.error || "Failed to update payout status.");
       return;
     }
-    setPayouts((current) => current.map((p) => (p.id === payoutId ? { ...p, status } : p)));
+    updatePayouts((current) => current.map((p) => (p.id === payoutId ? { ...p, status } : p)));
     toast.success(`Payout ${status}.`);
   };
 
@@ -164,7 +167,9 @@ function AdminPayouts() {
             <PayoutMetric label="Next batch" value="6:00 PM WAT" tone="gold" />
             <PayoutMetric
               label="Failed transfers"
-              value={(visiblePayouts ?? []).filter((p) => p.status === "failed").length.toLocaleString()}
+              value={(visiblePayouts ?? [])
+                .filter((p) => p.status === "failed")
+                .length.toLocaleString()}
             />
           </div>
         </section>

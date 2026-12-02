@@ -47,7 +47,7 @@ function useRealtimeSubscription<T>(
   filter: string,
   onChange: (payload: { new: T; old: T; eventType: string }) => void,
 ) {
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
   // Keep the latest callback in a ref so the channel subscribes once per
   // (vendor, table, filter) instead of tearing down and re-subscribing on
   // every render. This keeps realtime updates reliable.

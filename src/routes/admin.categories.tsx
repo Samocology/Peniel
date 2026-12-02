@@ -45,7 +45,8 @@ const upcomingCategories = ["Automotive", "Fitness & Gyms", "Education & Tutors"
 
 function AdminCategories() {
   const [query, setQuery] = useState("");
-  const { data: categories = [], loading, error } = useAdminCategories();
+  const { data: categoryData, loading, error, updateData: updateCategories } = useAdminCategories();
+  const categories = useMemo(() => categoryData ?? [], [categoryData]);
   const [addOpen, setAddOpen] = useState(false);
 
   const visibleCategories = useMemo(
@@ -65,7 +66,7 @@ function AdminCategories() {
       toast.error(result.error || "Failed to update category status.");
       return;
     }
-    setCategories((current) =>
+    updateCategories((current) =>
       current.map((c) => (c.id === category.id ? { ...c, active: !c.active } : c)),
     );
     toast.success(!category.active ? "Category published." : "Category moved to drafts.");

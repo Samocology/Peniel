@@ -4,8 +4,9 @@ import { z } from "zod";
 import { TemplatePicker } from "@/components/store/template-picker";
 import { ArrowLeft, ArrowRight, Check, Copy, ImagePlus, PartyPopper, Store } from "lucide-react";
 import { Logo } from "@/components/site/logo";
-import { categories, naira, type BusinessType } from "@/lib/data";
-import { defaultTemplateFor, getTemplate, templatesFor } from "@/lib/templates";
+import { categories, naira, type BusinessType, type Product, type Vendor } from "@/lib/data";
+import { defaultTemplateFor, getTemplate } from "@/lib/templates";
+import { StorefrontDesign } from "@/components/store/storefront-design";
 import { toast } from "sonner";
 import { useState, useCallback } from "react";
 import { vendorsApi, productsApi, storageApi } from "@/lib/api-client";
@@ -62,6 +63,33 @@ const categoryTypes: Record<string, BusinessType> = {
   events: "hotel",
 };
 
+type ProductDraft = {
+  id: string;
+  name: string;
+  price: string;
+  images: string[];
+  sizes: string;
+  colors: string;
+};
+
+function publicMediaUrl(objectKey: string) {
+  const base =
+    import.meta.env["VITE_R2_PUBLIC_MEDIA_URL"] ??
+    "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev";
+  return `${base.replace(/\/+$/, "")}/${objectKey.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+function parseOptions(value: string) {
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map((option) => option.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 function Onboarding() {
   const { step } = Route.useSearch();
   const pct = Math.round((step / steps.length) * 100);
@@ -81,9 +109,10 @@ function Onboarding() {
   const [coverKey, setCoverKey] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [products, setProducts] = useState<Array<{ id: string; name: string; price: string; images: string[] }>>([
-    { id: "1", name: "", price: "", images: [] },
-    { id: "2", name: "", price: "", images: [] },
+  const [templateChoice, setTemplateChoice] = useState<string>();
+  const [products, setProducts] = useState<ProductDraft[]>([
+    { id: "1", name: "", price: "", images: [], sizes: "", colors: "" },
+    { id: "2", name: "", price: "", images: [], sizes: "", colors: "" },
   ]);
 
   const [delivery, setDelivery] = useState("");
@@ -92,14 +121,21 @@ function Onboarding() {
   const [fulfilmentOptions, setFulfilmentOptions] = useState("Delivery and pickup");
 
   const addProduct = () => {
-    setProducts((prev) => [...prev, { id: Date.now().toString(), name: "", price: "", images: [] }]);
+    setProducts((prev) => [
+      ...prev,
+      { id: Date.now().toString(), name: "", price: "", images: [], sizes: "", colors: "" },
+    ]);
   };
 
   const removeProduct = (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const updateProduct = (id: string, field: "name" | "price", value: string) => {
+  const updateProduct = (
+    id: string,
+    field: keyof Omit<ProductDraft, "id" | "images">,
+    value: string,
+  ) => {
     setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, [field]: value } : p)));
   };
 
@@ -111,7 +147,9 @@ function Onboarding() {
 
   const removeProductImage = (id: string, objectKey: string) => {
     setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, images: p.images.filter((k) => k !== objectKey) } : p)),
+      prev.map((p) =>
+        p.id === id ? { ...p, images: p.images.filter((k) => k !== objectKey) } : p,
+      ),
     );
   };
 
@@ -209,7 +247,72 @@ function Onboarding() {
       e.target.value = "";
     }
   };
+
+  const selectedCategoryInfo = categories.find((category) => category.slug === categorySlug);
   const selectedCategory = categories.findIndex((category) => category.slug === categorySlug);
+  const templateVendor: Vendor = { ...base };
+  delete templateVendor.id;
+  delete templateVendor.templateId;
+  delete templateVendor.logo;
+  delete templateVendor.logo_object_key;
+  delete templateVendor.cover_object_key;
+  delete templateVendor.themeCustomizations;
+  Object.assign(templateVendor, {
+    slug: businessSlug || base.slug,
+    name: businessName.trim() || "Your business",
+    tagline: businessDescription.trim() || "Your storefront, your style.",
+    about: businessDescription.trim(),
+    type: businessType,
+    categorySlug: categorySlug || base.categorySlug,
+    categoryLabel: selectedCategoryInfo?.name ?? base.categoryLabel,
+    layout: "grid",
+  });
+  const selectedTemplate = getTemplate(templateChoice) ?? defaultTemplateFor(templateVendor);
+  const previewProducts: Product[] = products
+    .filter((product) => product.name.trim())
+    .map((product, index) => {
+      const sizes = businessType === "fashion" ? parseOptions(product.sizes) : [];
+      const colors = businessType === "fashion" ? parseOptions(product.colors) : [];
+      return {
+        id: `preview-${index}`,
+        name: product.name.trim(),
+        desc: "",
+        group: "General",
+        price: Number(product.price) || 0,
+        ...(sizes.length ? { sizes } : {}),
+        ...(colors.length ? { colors } : {}),
+        ...(product.images.length ? { images: product.images.map(publicMediaUrl) } : {}),
+      };
+    });
+  const previewName = businessName.trim() || "Your business";
+  const previewVendor: Vendor = {
+    ...templateVendor,
+    tagline: businessDescription.trim() || "Your storefront, your style.",
+    about: businessDescription.trim() || "A preview of your new storefront.",
+    layout: selectedTemplate.layout ?? "grid",
+    templateId: selectedTemplate.id,
+    theme: selectedTemplate.theme,
+    fulfilment: businessFulfilment,
+    ...(logoKey ? { logo: publicMediaUrl(logoKey) } : {}),
+    cover: coverKey ? publicMediaUrl(coverKey) : "",
+    monogram: previewName
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2),
+    location: [city.trim(), region.trim()].filter(Boolean).join(", "),
+    hours,
+    delivery,
+    verified: false,
+    featured: false,
+    rating: 0,
+    reviews: 0,
+    orders: "New on Peniel",
+    products: previewProducts,
+    groups: [...new Set(previewProducts.map((product) => product.group))],
+  };
   const canSubmit =
     businessName.trim().length >= 2 &&
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(businessSlug) &&
@@ -237,6 +340,8 @@ function Onboarding() {
         name: p.name.trim(),
         price: Number(p.price),
         images: p.images,
+        sizes: businessType === "fashion" ? parseOptions(p.sizes) : [],
+        colors: businessType === "fashion" ? parseOptions(p.colors) : [],
       }));
 
     // Build fulfillment-specific data
@@ -255,26 +360,27 @@ function Onboarding() {
 
     setSavingVendor(true);
     try {
-    const selectedTemplateId = account.choice ?? defaultTemplateFor(base).id;
-    const selectedTemplate = getTemplate(selectedTemplateId);
-    // Resolve layout: signature templates carry their own layout; composed ones default to grid.
-    const layout =
-      selectedTemplate?.layout &&
-      ["cinematic","builder","editorial","gallery","playful","reservation","grid"].includes(selectedTemplate.layout)
-        ? selectedTemplate.layout
-        : "grid";
-    const response = await vendorsApi.create({
-      name: businessName,
-      slug: businessSlug,
-      description: businessDescription,
-      businessType,
-      categorySlug,
-      location: [city, region].filter(Boolean).join(", "),
-      address,
-      fulfilment: businessFulfilment,
-      templateId: selectedTemplateId,
-      layout,
-    });
+      const selectedTemplateId = selectedTemplate.id;
+      // Resolve layout: signature templates carry their own layout; composed ones default to grid.
+      const layout =
+        selectedTemplate?.layout &&
+        ["cinematic", "builder", "editorial", "gallery", "playful", "reservation", "grid"].includes(
+          selectedTemplate.layout,
+        )
+          ? selectedTemplate.layout
+          : "grid";
+      const response = await vendorsApi.create({
+        name: businessName,
+        slug: businessSlug,
+        description: businessDescription,
+        businessType,
+        categorySlug,
+        location: [city, region].filter(Boolean).join(", "),
+        address,
+        fulfilment: businessFulfilment,
+        templateId: selectedTemplateId,
+        layout,
+      });
       if (!response.ok) {
         throw new Error(response.error ?? "Could not submit your storefront for review.");
       }
@@ -297,9 +403,13 @@ function Onboarding() {
               group: "General",
               price: p.price,
               published: true,
-              attributes: p.images.length > 0
-                ? { image_object_key: p.images[0], gallery_object_keys: p.images.slice(1) }
-                : {},
+              attributes: {
+                ...(p.images.length > 0
+                  ? { image_object_key: p.images[0], gallery_object_keys: p.images.slice(1) }
+                  : {}),
+                ...(p.sizes.length ? { sizes: p.sizes } : {}),
+                ...(p.colors.length ? { colors: p.colors } : {}),
+              },
             });
             if (!productResponse.ok) {
               failedProducts.push(p.name);
@@ -309,7 +419,9 @@ function Onboarding() {
           }
         }
         if (failedProducts.length > 0) {
-          toast.error(`Some products could not be saved: ${failedProducts.join(", ")}. You can add them manually from your dashboard.`);
+          toast.error(
+            `Some products could not be saved: ${failedProducts.join(", ")}. You can add them manually from your dashboard.`,
+          );
         }
         // Publish the storefront so the saved template, theme and branding
         // (logo/cover object keys) become readable by the public marketplace
@@ -324,9 +436,8 @@ function Onboarding() {
           );
         }
       }
-      const selectedCategoryInfo = categories.find((item) => item.slug === categorySlug);
       app.addCustomVendor({
-        ...vendor,
+        ...previewVendor,
         slug: businessSlug,
         name: businessName.trim(),
         tagline: businessDescription.trim(),
@@ -334,16 +445,15 @@ function Onboarding() {
         type: businessType,
         categorySlug,
         categoryLabel: selectedCategoryInfo?.name ?? categorySlug,
+        templateId: selectedTemplateId,
+        layout,
+        theme: selectedTemplate.theme,
         fulfilment: businessFulfilment,
         location: [city.trim(), region.trim()].join(", "),
         phone: "",
         email: "",
-        ...(logoKey
-          ? { logo: `${import.meta.env["VITE_R2_PUBLIC_MEDIA_URL"] ?? "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev"}/${logoKey}` }
-          : {}),
-        ...(coverKey
-          ? { cover: `${import.meta.env["VITE_R2_PUBLIC_MEDIA_URL"] ?? "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev"}/${coverKey}` }
-          : {}),
+        ...(logoKey ? { logo: publicMediaUrl(logoKey) } : {}),
+        cover: coverKey ? publicMediaUrl(coverKey) : "",
         verified: false,
         featured: false,
         rating: 0,
@@ -355,11 +465,11 @@ function Onboarding() {
           desc: "",
           group: "General",
           price: p.price,
-          stock: null,
-          published: true,
-          attributes: p.images.length > 0 ? { image_object_key: p.images[0], gallery_object_keys: p.images.slice(1) } : {},
+          ...(p.sizes.length ? { sizes: p.sizes } : {}),
+          ...(p.colors.length ? { colors: p.colors } : {}),
+          ...(p.images.length ? { images: p.images.map(publicMediaUrl) } : {}),
         })),
-        groups: [],
+        groups: validProducts.length ? ["General"] : [],
         delivery:
           businessFulfilment === "order"
             ? delivery
@@ -367,9 +477,7 @@ function Onboarding() {
               ? delivery
               : "",
         hours:
-          businessFulfilment === "booking" || businessFulfilment === "reservation"
-            ? hours
-            : "",
+          businessFulfilment === "booking" || businessFulfilment === "reservation" ? hours : "",
       });
       setVendorSubmitted(true);
       toast.success("Storefront submitted for review.");
@@ -468,18 +576,18 @@ function Onboarding() {
                 <span className={label}>Storefront link</span>
                 <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm">
                   <span className="truncate text-muted-foreground">peniel.com.ng/store/</span>
-                    <input
-                      className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
-                      aria-label="Storefront URL"
-                      value={businessSlug}
-                      maxLength={80}
-                      minLength={1}
-                      pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                      required
-                      onChange={(event) =>
-                        setBusinessSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                      }
-                    />
+                  <input
+                    className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
+                    aria-label="Storefront URL"
+                    value={businessSlug}
+                    maxLength={80}
+                    minLength={1}
+                    pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    required
+                    onChange={(event) =>
+                      setBusinessSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+                    }
+                  />
                   <Check className="size-4 shrink-0 text-success" />
                 </div>
                 <p className="mt-1.5 text-xs text-success">This link is available</p>
@@ -656,7 +764,16 @@ function Onboarding() {
                 Pick how your storefront looks. We start you on a default that fits your category.
                 On the free plan you can choose once; paid plans can switch any time.
               </p>
-              <CurrentPicker />
+              <TemplatePicker
+                vendor={templateVendor}
+                vendorId={undefined}
+                previewSlug={base.slug}
+                selection={{
+                  value: templateChoice,
+                  onChange: setTemplateChoice,
+                  plan: account.plan,
+                }}
+              />
             </div>
           )}
 
@@ -698,7 +815,13 @@ function Onboarding() {
                       {uploadingProductId === product.id ? (
                         <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                       ) : (
-                        <svg className="size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg
+                          className="size-4 text-muted-foreground"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                           <polyline points="17 8 12 3 7 8" />
                           <line x1="12" y1="3" x2="12" y2="15" />
@@ -708,7 +831,10 @@ function Onboarding() {
                     {product.images.length > 0 && (
                       <div className="flex gap-1">
                         {product.images.slice(0, 3).map((key) => (
-                          <div key={key} className="relative size-10 overflow-hidden rounded-lg border border-border">
+                          <div
+                            key={key}
+                            className="relative size-10 overflow-hidden rounded-lg border border-border"
+                          >
                             <img
                               src={`${import.meta.env["VITE_R2_PUBLIC_MEDIA_URL"] ?? "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev"}/${key}`}
                               alt=""
@@ -726,6 +852,28 @@ function Onboarding() {
                       </div>
                     )}
                   </div>
+                  {businessType === "fashion" && (
+                    <div className="grid gap-3 sm:col-span-full sm:grid-cols-2">
+                      <label className="space-y-1.5">
+                        <span className={label}>Sizes</span>
+                        <input
+                          className={field}
+                          value={product.sizes}
+                          onChange={(e) => updateProduct(product.id, "sizes", e.target.value)}
+                          placeholder="e.g. XS, S, M, L"
+                        />
+                      </label>
+                      <label className="space-y-1.5">
+                        <span className={label}>Colours (optional)</span>
+                        <input
+                          className={field}
+                          value={product.colors}
+                          onChange={(e) => updateProduct(product.id, "colors", e.target.value)}
+                          placeholder="e.g. Black, Indigo"
+                        />
+                      </label>
+                    </div>
+                  )}
                   {products.length > 1 && (
                     <button
                       type="button"
@@ -942,24 +1090,42 @@ function Onboarding() {
 
           {step === 9 && (
             <div>
-              <p className="text-sm text-muted-foreground">This is what your customers will see.</p>
+              <p className="text-sm text-muted-foreground">
+                This preview uses the same storefront composition selected above. Product and brand
+                details update as you complete the setup.
+              </p>
               <div className="mt-4 overflow-hidden rounded-2xl border border-border">
                 <div className="flex items-center gap-2 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
-                  <Store className="size-3.5" /> peniel.com.ng/store/{businessSlug}
+                  <Store className="size-3.5" /> peniel.com.ng/store/{businessSlug || "your-store"}
+                  <span className="ml-auto">{selectedTemplate.name}</span>
                 </div>
-                <div className="bg-primary-soft p-6">
-                  <div className="h-28 rounded-xl bg-primary/20" />
-                  <p className="mt-4 font-display text-xl font-bold">{businessName}</p>
-                  <p className="text-sm text-muted-foreground">{businessDescription}</p>
-                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {products.slice(0, 3).map((product, i) => (
-                      <div key={product.id} className="rounded-xl bg-card p-3">
-                        <div className="h-16 rounded-lg bg-muted" />
-                        <p className="mt-2 text-xs font-semibold">
-                          {product.name || `Product ${i + 1}`}
-                        </p>
+                <div className="max-h-[720px] overflow-y-auto">
+                  <div
+                    className="pointer-events-none"
+                    style={{ background: previewVendor.theme.bg }}
+                  >
+                    <div
+                      className="flex items-center justify-between gap-3 border-b px-4 py-3"
+                      style={{
+                        borderColor: previewVendor.theme.line,
+                        color: previewVendor.theme.ink,
+                      }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {previewVendor.logo && (
+                          <img
+                            src={previewVendor.logo}
+                            alt=""
+                            className="size-8 rounded-full object-cover"
+                          />
+                        )}
+                        <span className="truncate text-sm font-semibold">{previewVendor.name}</span>
                       </div>
-                    ))}
+                      <span className="shrink-0 text-[10px] font-semibold tracking-wider uppercase">
+                        {previewVendor.categoryLabel}
+                      </span>
+                    </div>
+                    <StorefrontDesign vendor={previewVendor} template={selectedTemplate} />
                   </div>
                 </div>
               </div>
@@ -1047,9 +1213,4 @@ function Onboarding() {
       </div>
     </div>
   );
-}
-
-function CurrentPicker() {
-  const { base } = useCurrentVendor();
-  return <TemplatePicker vendor={base} vendorId={undefined} />;
 }

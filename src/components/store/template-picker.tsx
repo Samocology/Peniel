@@ -2,8 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { Check, Eye, Lock, Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { Vendor } from "@/lib/data";
-import { defaultTemplateFor, getTemplate, templatesForVendor, type StoreTemplate } from "@/lib/templates";
-import { app, canPickStorefront, useApp } from "@/lib/peniel-store";
+import {
+  defaultTemplateFor,
+  getTemplate,
+  templatesForVendor,
+  type StoreTemplate,
+} from "@/lib/templates";
+import { app, canPickStorefront, useApp, type Plan } from "@/lib/peniel-store";
 import { vendorsApi } from "@/lib/api-client";
 
 function Thumb({ tpl }: { tpl: StoreTemplate }) {
@@ -43,17 +48,38 @@ function Thumb({ tpl }: { tpl: StoreTemplate }) {
 }
 
 /** Storefront design chooser used in onboarding and store settings. */
-export function TemplatePicker({ vendor, vendorId }: { vendor: Vendor; vendorId: string | undefined }) {
+export function TemplatePicker({
+  vendor,
+  vendorId,
+  previewSlug,
+  selection,
+}: {
+  vendor: Vendor;
+  vendorId: string | undefined;
+  previewSlug?: string;
+  selection?: { value?: string | undefined; onChange: (id: string) => void; plan: Plan };
+}) {
   const st = useApp();
   const s = st.accounts[vendor.slug] ?? { plan: "starter" as const, picks: 0, choice: undefined };
-  const current = vendor.templateId ?? s.choice ?? defaultTemplateFor(vendor).id;
-  const picks = s.picks;
-  const unlocked = canPickStorefront(s.plan, picks);
+  const current =
+    vendor.templateId ?? selection?.value ?? s.choice ?? defaultTemplateFor(vendor).id;
+  const plan = selection?.plan ?? s.plan;
+  const picks = selection ? (selection.value ? 1 : 0) : s.picks;
+  const unlocked = canPickStorefront(plan, picks);
   const [msg, setMsg] = useState<string | null>(null);
   const list = templatesForVendor(vendor);
 
   const pick = async (id: string) => {
     if (id === current) return;
+    if (selection) {
+      if (!unlocked) {
+        setMsg("Free plan includes one storefront choice. Upgrade to switch again.");
+        return;
+      }
+      selection.onChange(id);
+      setMsg("Design selected. Your preview now reflects this storefront.");
+      return;
+    }
     const ok = app.chooseStorefront(id);
     if (!ok) {
       setMsg("Free plan includes one storefront choice. Upgrade to switch again.");
@@ -64,7 +90,9 @@ export function TemplatePicker({ vendor, vendorId }: { vendor: Vendor; vendorId:
       const tpl = getTemplate(id);
       const layout =
         tpl?.layout &&
-        ["cinematic","builder","editorial","gallery","playful","reservation","grid"].includes(tpl.layout)
+        ["cinematic", "builder", "editorial", "gallery", "playful", "reservation", "grid"].includes(
+          tpl.layout,
+        )
           ? tpl.layout
           : "grid";
       const result = await vendorsApi.updateStorefront(vendorId, {
@@ -83,14 +111,14 @@ export function TemplatePicker({ vendor, vendorId }: { vendor: Vendor; vendorId:
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
         <span className="min-w-0">
-          Plan: <b className="capitalize">{s.plan === "starter" ? "Starter (free)" : s.plan}</b> ·{" "}
-          {s.plan === "starter"
+          Plan: <b className="capitalize">{plan === "starter" ? "Starter (free)" : plan}</b> ·{" "}
+          {plan === "starter"
             ? picks === 0
               ? "you can choose 1 storefront design"
               : "storefront choice used"
             : "switch designs any time"}
         </span>
-        {s.plan === "starter" && (
+        {plan === "starter" && (
           <Link
             to="/vendor/upgrade"
             className="rounded-full bg-gold px-3 py-1 text-xs font-bold text-gold-foreground"
@@ -171,8 +199,10 @@ export function TemplatePicker({ vendor, vendorId }: { vendor: Vendor; vendorId:
                   )}
                   <Link
                     to="/store/$slug"
-                    params={{ slug: vendor.slug }}
+                    params={{ slug: previewSlug ?? vendor.slug }}
                     search={{ t: tpl.id }}
+                    target="_blank"
+                    rel="noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
                   >
                     <Eye className="size-3" /> Preview

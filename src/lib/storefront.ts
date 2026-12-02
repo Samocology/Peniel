@@ -21,6 +21,17 @@ export const SIGNATURE_LAYOUTS: StoreLayout[] = [
   "grid",
 ];
 
+/** Stable vendor-specific choice for fallback storefront variants. */
+export function stableVariantIndex(value: string, count: number): number {
+  if (!Number.isInteger(count) || count < 1) return 0;
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % count;
+}
+
 const BUSINESS_TYPES = [
   "restaurant",
   "fresh-food",
@@ -117,6 +128,7 @@ export function resolveStorefrontTheme(
 }
 
 export function mapBackendVendorForLoader(value: Record<string, unknown>): Vendor {
+  const id = typeof value["id"] === "string" ? value["id"] : undefined;
   const slug = typeof value["slug"] === "string" ? value["slug"] : "";
 
   const typeValue = value["business_type"];
@@ -155,11 +167,15 @@ export function mapBackendVendorForLoader(value: Record<string, unknown>): Vendo
       ? templateIdValue.trim()
       : undefined;
 
-  const published = isStorefrontPublished(isRecord(storefront) ? storefront["published_at"] : undefined);
+  const published = isStorefrontPublished(
+    isRecord(storefront) ? storefront["published_at"] : undefined,
+  );
 
   const deliverySettings = isRecord(storefront) ? storefront["delivery_settings"] : undefined;
   const paused = isRecord(deliverySettings) && deliverySettings["paused"] === true;
-  const acceptingOrders = !(isRecord(deliverySettings) && deliverySettings["acceptingOrders"] === false);
+  const acceptingOrders = !(
+    isRecord(deliverySettings) && deliverySettings["acceptingOrders"] === false
+  );
   const acceptingBookings = !(
     isRecord(deliverySettings) && deliverySettings["acceptingBookings"] === false
   );
@@ -202,7 +218,26 @@ export function mapBackendVendorForLoader(value: Record<string, unknown>): Vendo
               : undefined;
           const imageUrl =
             typeof attributes?.["image_url"] === "string" ? attributes["image_url"] : undefined;
-          const productImage = imageKey ? buildR2Url(imageKey) : imageUrl;
+          const galleryKeys = Array.isArray(attributes?.["gallery_object_keys"])
+            ? attributes["gallery_object_keys"].filter(
+                (key): key is string => typeof key === "string",
+              )
+            : [];
+          const sizes = Array.isArray(attributes?.["sizes"])
+            ? attributes["sizes"].filter(
+                (size): size is string => typeof size === "string" && size.trim().length > 0,
+              )
+            : [];
+          const colorsRaw = attributes?.["colors"] ?? attributes?.["colours"];
+          const colors = Array.isArray(colorsRaw)
+            ? colorsRaw.filter(
+                (color): color is string => typeof color === "string" && color.trim().length > 0,
+              )
+            : [];
+          const productImages = [
+            ...(imageKey ? [buildR2Url(imageKey)] : imageUrl ? [imageUrl] : []),
+            ...galleryKeys.map((key) => buildR2Url(key)),
+          ].filter((image): image is string => Boolean(image));
           const id = typeof p["id"] === "string" ? p["id"] : "";
           const name = typeof p["name"] === "string" ? p["name"] : "";
           if (!id || !name) return null;
@@ -213,10 +248,9 @@ export function mapBackendVendorForLoader(value: Record<string, unknown>): Vendo
             price: typeof p["price_minor"] === "number" ? p["price_minor"] / 100 : 0,
             group: typeof p["group_name"] === "string" ? p["group_name"] : "General",
             ...(meta ? { meta } : {}),
-            ...(productImage ? { images: [productImage] } : {}),
-            ...(Array.isArray(attributes?.["sizes"])
-              ? { sizes: attributes["sizes"] as string[] }
-              : {}),
+            ...(productImages.length ? { images: [...new Set(productImages)] } : {}),
+            ...(sizes.length ? { sizes } : {}),
+            ...(colors.length ? { colors } : {}),
           } satisfies Product;
         })
         .filter((p): p is Product => p !== null)
@@ -236,8 +270,19 @@ export function mapBackendVendorForLoader(value: Record<string, unknown>): Vendo
   const effectiveTheme = themeCustomizations
     ? resolveStorefrontTheme(NEUTRAL_THEME, themeCustomizations)
     : NEUTRAL_THEME;
+  const rating =
+    typeof value["rating_avg"] === "number" && Number.isFinite(value["rating_avg"])
+      ? value["rating_avg"]
+      : 0;
+  const reviewCount =
+    typeof value["rating_count"] === "number" &&
+    Number.isInteger(value["rating_count"]) &&
+    value["rating_count"] >= 0
+      ? value["rating_count"]
+      : 0;
 
   return {
+    ...(id ? { id } : {}),
     slug,
     name,
     tagline: description.split(/[.!?]/, 1)[0]?.trim() || "",
@@ -254,8 +299,8 @@ export function mapBackendVendorForLoader(value: Record<string, unknown>): Vendo
     theme: effectiveTheme,
     verified: false,
     featured: false,
-    rating: 0,
-    reviews: 0,
+    rating,
+    reviews: reviewCount,
     orders: "New on Peniel",
     status: typeof value["status"] === "string" ? value["status"] : "active",
     location: typeof value["location"] === "string" ? value["location"] : "",
@@ -302,9 +347,7 @@ export function removeVendorFromList<T extends { id?: string; slug: string }>(
 ): T[] {
   const { id, slug } = identifiers;
   if (!id && !slug) return list;
-  return list.filter(
-    (vendor) => !((slug && vendor.slug === slug) || (id && vendor.id === id)),
-  );
+  return list.filter((vendor) => !((slug && vendor.slug === slug) || (id && vendor.id === id)));
 }
 
 /** Insert or replace a vendor in a marketplace list (dedup by slug or id). */

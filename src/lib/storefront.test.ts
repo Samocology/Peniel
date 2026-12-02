@@ -9,6 +9,7 @@ import {
   mapBackendVendorForLoader,
   removeVendorFromList,
   resolveStorefrontTheme,
+  stableVariantIndex,
   upsertVendorInList,
 } from "./storefront.ts";
 
@@ -22,6 +23,17 @@ const TEMPLATE_THEME = {
   radius: "1rem",
   heading: "var(--font-display)",
 };
+
+test("stableVariantIndex is repeatable and stays within the available variants", () => {
+  const first = stableVariantIndex("same-category-vendor", 7);
+  assert.equal(first, stableVariantIndex("same-category-vendor", 7));
+  assert.ok(first >= 0 && first < 7);
+  assert.notEqual(
+    stableVariantIndex("restaurant-one", 12),
+    stableVariantIndex("restaurant-two", 12),
+  );
+  assert.equal(stableVariantIndex("vendor", 0), 0);
+});
 
 test("isStorefrontPublished only trusts a non-empty publication timestamp", () => {
   assert.equal(isStorefrontPublished("2026-01-01T00:00:00Z"), true);
@@ -103,6 +115,71 @@ test("mapBackendVendorForLoader reads delivery settings", () => {
   assert.equal(vendor.layout, "reservation");
 });
 
+test("mapBackendVendorForLoader preserves existing vendor branding, catalog, variants, and ratings", () => {
+  const vendor = mapBackendVendorForLoader({
+    id: "vendor-1",
+    slug: "saved-fashion-store",
+    name: "Saved Fashion Store",
+    description: "Tailored pieces. Made in Lagos.",
+    business_type: "fashion",
+    location: "Ikeja, Lagos",
+    rating_avg: 4.7,
+    rating_count: 12,
+    categories: [{ slug: "fashion", name: "Fashion" }],
+    storefronts: [
+      {
+        template_id: "ankara-bloom",
+        layout: "grid",
+        logo_object_key: "vendor/logo.png",
+        cover_object_key: "vendor/cover.jpg",
+        published_at: "2026-01-01T00:00:00Z",
+      },
+    ],
+    products: [
+      {
+        id: "product-1",
+        name: "Adire Shirt",
+        description: "Hand-dyed cotton shirt",
+        group_name: "Shirts",
+        price_minor: 1250000,
+        attributes: {
+          image_url: "https://cdn.example.com/shirt.jpg",
+          gallery_object_keys: ["vendor/shirt-back.jpg"],
+          sizes: ["XS", null, "S", "M", "L"],
+          colors: ["Indigo", null, "Ochre"],
+        },
+      },
+    ],
+  });
+
+  assert.equal(vendor.id, "vendor-1");
+  assert.equal(vendor.slug, "saved-fashion-store");
+  assert.equal(vendor.name, "Saved Fashion Store");
+  assert.equal(vendor.about, "Tailored pieces. Made in Lagos.");
+  assert.equal(vendor.location, "Ikeja, Lagos");
+  assert.equal(vendor.templateId, "ankara-bloom");
+  assert.equal(vendor.logo, "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev/vendor/logo.png");
+  assert.equal(
+    vendor.cover,
+    "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev/vendor/cover.jpg",
+  );
+  assert.equal(vendor.rating, 4.7);
+  assert.equal(vendor.reviews, 12);
+  assert.deepEqual(vendor.products[0], {
+    id: "product-1",
+    name: "Adire Shirt",
+    desc: "Hand-dyed cotton shirt",
+    price: 12500,
+    group: "Shirts",
+    images: [
+      "https://cdn.example.com/shirt.jpg",
+      "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev/vendor/shirt-back.jpg",
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    colors: ["Indigo", "Ochre"],
+  });
+});
+
 test("classifyStorefrontLookup separates not_found from service_error", () => {
   assert.equal(classifyStorefrontLookup(true, 200, { ok: true, data: [] }), "not_found");
   assert.equal(classifyStorefrontLookup(true, 200, { ok: true, data: [{}] }), "ready");
@@ -125,7 +202,10 @@ test("removeVendorFromList matches by slug or primary key", () => {
 test("upsertVendorInList inserts new vendors and replaces existing ones", () => {
   const list = [{ id: "1", slug: "a" }];
   const inserted = upsertVendorInList(list, { id: "2", slug: "b" });
-  assert.deepEqual(inserted, [{ id: "2", slug: "b" }, { id: "1", slug: "a" }]);
+  assert.deepEqual(inserted, [
+    { id: "2", slug: "b" },
+    { id: "1", slug: "a" },
+  ]);
 
   const replaced = upsertVendorInList(list, { id: "1", slug: "a" });
   assert.equal(replaced.length, 1);

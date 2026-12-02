@@ -1,4 +1,5 @@
 import { vendors, type BusinessType, type StoreLayout, type Vendor } from "@/lib/data";
+import { stableVariantIndex } from "@/lib/storefront";
 
 export type Hero = "split" | "centered" | "banner" | "poster" | "minimal" | "magazine" | "marquee";
 export type Catalog = "cards" | "list" | "masonry" | "rail" | "board" | "bento" | "polaroid";
@@ -409,9 +410,15 @@ export function templatesForVendor(vendor: Vendor) {
 /** Default storefront a vendor gets before choosing one. */
 export function defaultTemplateFor(vendor: Vendor) {
   const categoryTemplates = templatesForVendor(vendor);
-  const byLayout = categoryTemplates.find((template) => template.layout === vendor.layout);
+  const byLayout =
+    vendor.layout === "grid"
+      ? undefined
+      : categoryTemplates.find((template) => template.layout === vendor.layout);
   if (byLayout) return byLayout;
-  return categoryTemplates[0] ?? templates.find((template) => template.layout === vendor.layout) ?? templates[0]!;
+  if (categoryTemplates.length) {
+    return categoryTemplates[stableVariantIndex(vendor.slug, categoryTemplates.length)]!;
+  }
+  return templates.find((template) => template.layout === vendor.layout) ?? templates[0]!;
 }
 
 export function templatesFor(type: BusinessType) {

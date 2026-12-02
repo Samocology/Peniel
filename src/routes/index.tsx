@@ -10,7 +10,6 @@ import {
   ImagePlus,
   ListPlus,
   MessagesSquare,
-  Play,
   Search,
   Star,
   Store,
@@ -38,17 +37,16 @@ import coverAbigails from "@/assets/cover-abigails.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Peniel - Your business. Your storefront. Your customers." },
+      { title: "Peniel - Discover local businesses and shop online" },
       {
         name: "description",
         content:
-          "Peniel gives Nigerian businesses their own online storefront, orders and bookings, secure central payments and a full business dashboard - in one platform.",
+          "Discover Nigerian businesses, shop local products and book services with secure checkout on Peniel.",
       },
-      { property: "og:title", content: "Peniel - Your business. Your storefront. One platform." },
+      { property: "og:title", content: "Peniel - Discover local businesses" },
       {
         property: "og:description",
-        content:
-          "Create your store, sell products or services, accept payments and grow. Built in Lagos.",
+        content: "Shop local products and book services from Nigerian businesses.",
       },
     ],
   }),
@@ -180,30 +178,28 @@ function Landing() {
               <span className="size-1.5 rounded-full bg-primary" /> Now live - Lagos, Nigeria
             </span>
             <h1 className="mt-6 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl lg:text-6xl">
-              Your business.
+              Find your next
               <br />
-              <span className="text-primary">Your storefront.</span>
-              <br />
-              Your customers.
+              <span className="text-primary">local favourite.</span>
             </h1>
             <p className="mt-5 max-w-lg text-base text-muted-foreground sm:text-lg">
-              Create your own online store, accept orders and bookings, manage customers and get
-              paid - all from one platform built for African businesses.
+              Explore independent businesses for food, fashion, beauty, stays and services. Shop
+              or book with secure checkout.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-12 px-6">
-                <Link to="/vendor/onboarding">
-                  Create your store - it's free <ArrowRight className="size-4" />
+                <Link to="/marketplace">
+                  Explore marketplace <ArrowRight className="size-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 gap-2 px-6">
-                <Link to="/for-businesses">
-                  <Play className="size-4" /> How it works
+                <Link to="/vendor/onboarding">
+                  Start selling <ArrowRight className="size-4" />
                 </Link>
               </Button>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              {["No developer needed", "Free to start", "Secure central payments"].map((t) => (
+              {["Shop local businesses", "Products and bookings", "Secure checkout"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-primary" /> {t}
                 </li>
@@ -219,7 +215,7 @@ function Landing() {
                 <span className="size-2.5 rounded-full bg-gold" />
                 <span className="size-2.5 rounded-full bg-success" />
                 <span className="ml-2 truncate rounded-md bg-card px-2 py-1 text-[11px] text-muted-foreground">
-                  peniel.ng/store/abigails-kitchen
+                  peniel.ng/store/your-business
                 </span>
               </div>
               <div className="relative">
@@ -699,7 +695,7 @@ function CustomerHome() {
                 </Button>
               </form>
             </div>
-            <div className="hidden grid-cols-2 gap-3 lg:grid">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {featured.slice(0, 2).map((vendor, index) => (
                 <Link
                   key={vendor.slug}
@@ -707,7 +703,9 @@ function CustomerHome() {
                   params={{ slug: vendor.slug }}
                   className={
                     "group relative overflow-hidden rounded-2xl " +
-                    (index === 0 ? "mt-8 h-64" : "h-52")
+                    (index === 0
+                      ? "h-40 sm:mt-8 sm:h-56"
+                      : "hidden h-48 sm:block sm:h-44")
                   }
                 >
                   <img
@@ -728,6 +726,39 @@ function CustomerHome() {
                 </Link>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section aria-label="Browse categories">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <p className="font-display text-base font-bold">Browse by need</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Go straight to the right kind of business</p>
+            </div>
+            <Link
+              to="/marketplace"
+              className="hidden items-center gap-1 text-xs font-semibold text-primary sm:inline-flex"
+            >
+              View all <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+          <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 hide-scrollbar sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-7">
+            {categories.slice(0, 7).map((category) => {
+              const Icon = (Icons as unknown as Record<string, typeof Store>)[category.icon] ?? Store;
+              return (
+                <Link
+                  key={category.slug}
+                  to="/category/$slug"
+                  params={{ slug: category.slug }}
+                  className="group min-w-[108px] snap-start rounded-2xl border border-border bg-card p-3 text-center transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-card sm:min-w-0"
+                >
+                  <span className="mx-auto grid size-10 place-items-center rounded-xl bg-primary-soft text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Icon className="size-4.5" />
+                  </span>
+                  <span className="mt-2 block truncate text-xs font-semibold">{category.name}</span>
+                </Link>
+              );
+            })}
           </div>
         </section>
 

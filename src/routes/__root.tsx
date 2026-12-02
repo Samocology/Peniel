@@ -136,6 +136,7 @@ function RootComponent() {
   const navigate = useNavigate();
   const [sessionValidated, setSessionValidated] = useState(false);
   const authenticated = !!state.user;
+  const userEmail = state.user?.email;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -171,8 +172,12 @@ function RootComponent() {
         if (!active) return;
         const authed = result.ok && result.data.authenticated === true;
         if (authed && result.data.user) {
-          app.signIn(result.data.user.name, result.data.user.email, result.data.user.role ?? "customer");
-        } else if (!authed && state.user) {
+          app.signIn(
+            result.data.user.name,
+            result.data.user.email,
+            result.data.user.role ?? "customer",
+          );
+        } else if (!authed && userEmail) {
           void app.signOut().catch(() => {});
         }
         setSessionValidated(true);
@@ -183,7 +188,7 @@ function RootComponent() {
     return () => {
       active = false;
     };
-  }, [state.user?.email]); // Re-validate when user email changes
+  }, [userEmail]); // Re-validate when user email changes
 
   const protectedPrefixes = ["/account", "/checkout", "/vendor", "/admin"];
   const authPrefixes = [
@@ -196,8 +201,7 @@ function RootComponent() {
   const isProtected = protectedPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
   const isAuth = authPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
   const isAdminRoute = pathname.startsWith("/admin") && pathname !== "/admin/login";
-  const isAdmin =
-    state.user?.role === "admin" || state.user?.role === "super_admin";
+  const isAdmin = state.user?.role === "admin" || state.user?.role === "super_admin";
 
   useEffect(() => {
     if (!sessionValidated) return;
@@ -227,7 +231,17 @@ function RootComponent() {
       void navigate({ to: "/vendor" });
       return;
     }
-  }, [isProtected, isAdminRoute, isAdmin, authenticated, sessionValidated, navigate, pathname, state.user?.role]);
+  }, [
+    isProtected,
+    isAuth,
+    isAdminRoute,
+    isAdmin,
+    authenticated,
+    sessionValidated,
+    navigate,
+    pathname,
+    state.user?.role,
+  ]);
 
   const needsCustomerNavSpace =
     state.user?.role === "customer" &&

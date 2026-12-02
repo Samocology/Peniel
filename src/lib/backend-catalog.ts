@@ -1,10 +1,4 @@
-
-import {
-  type BusinessType,
-  type Product,
-  type StoreLayout,
-  type Vendor,
-} from "./data";
+import { type BusinessType, type Product, type StoreLayout, type Vendor } from "./data";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -89,10 +83,7 @@ function firstRelation(value: unknown): JsonRecord | undefined {
   return isRecord(value) ? value : undefined;
 }
 
-function getString(
-  record: JsonRecord | undefined,
-  ...keys: string[]
-): string | undefined {
+function getString(record: JsonRecord | undefined, ...keys: string[]): string | undefined {
   if (!record) return undefined;
 
   for (const key of keys) {
@@ -112,15 +103,10 @@ function buildR2Url(objectKey: string | undefined): string | undefined {
   const key = objectKey.trim().replace(/^\/+/, "");
   if (!key) return undefined;
 
-  return `${R2_PUBLIC_URL}/${key
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/")}`;
+  return `${R2_PUBLIC_URL}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-function extractTheme(
-  storefront: JsonRecord | undefined,
-): Partial<Vendor["theme"]> | undefined {
+function extractTheme(storefront: JsonRecord | undefined): Partial<Vendor["theme"]> | undefined {
   if (!storefront) return undefined;
 
   const rawTheme = storefront["theme"];
@@ -133,15 +119,11 @@ function extractTheme(
     ...(typeof theme["bg"] === "string" ? { bg: theme["bg"] } : {}),
     ...(typeof theme["ink"] === "string" ? { ink: theme["ink"] } : {}),
     ...(typeof theme["accent"] === "string" ? { accent: theme["accent"] } : {}),
-    ...(typeof theme["accentInk"] === "string"
-      ? { accentInk: theme["accentInk"] }
-      : {}),
+    ...(typeof theme["accentInk"] === "string" ? { accentInk: theme["accentInk"] } : {}),
     ...(typeof theme["soft"] === "string" ? { soft: theme["soft"] } : {}),
     ...(typeof theme["line"] === "string" ? { line: theme["line"] } : {}),
     ...(typeof theme["radius"] === "string" ? { radius: theme["radius"] } : {}),
-    ...(typeof theme["heading"] === "string"
-      ? { heading: theme["heading"] }
-      : {}),
+    ...(typeof theme["heading"] === "string" ? { heading: theme["heading"] } : {}),
   };
 }
 
@@ -170,24 +152,43 @@ function mapProduct(value: unknown): Product | null {
   }
 
   const meta =
-    isRecord(attributes) && typeof attributes["meta"] === "string"
-      ? attributes["meta"]
-      : undefined;
+    isRecord(attributes) && typeof attributes["meta"] === "string" ? attributes["meta"] : undefined;
+  const sizes =
+    isRecord(attributes) && Array.isArray(attributes["sizes"])
+      ? attributes["sizes"].filter(
+          (size): size is string => typeof size === "string" && size.trim().length > 0,
+        )
+      : [];
+  const rawColors = isRecord(attributes)
+    ? (attributes["colors"] ?? attributes["colours"])
+    : undefined;
+  const colors = Array.isArray(rawColors)
+    ? rawColors.filter(
+        (color): color is string => typeof color === "string" && color.trim().length > 0,
+      )
+    : [];
 
-  // Extract product image from attributes (image_object_key or image_url)
-  let productImage: string | undefined;
+  // Extract product images from attributes (primary image plus saved gallery).
+  const productImages: string[] = [];
   if (isRecord(attributes)) {
-    const imageKey = typeof attributes["image_object_key"] === "string"
-      ? attributes["image_object_key"]
-      : undefined;
-    const imageUrl = typeof attributes["image_url"] === "string"
-      ? attributes["image_url"]
-      : undefined;
+    const imageKey =
+      typeof attributes["image_object_key"] === "string"
+        ? attributes["image_object_key"]
+        : undefined;
+    const imageUrl =
+      typeof attributes["image_url"] === "string" ? attributes["image_url"] : undefined;
     if (imageKey) {
-      productImage = buildR2Url(imageKey);
+      const image = buildR2Url(imageKey);
+      if (image) productImages.push(image);
     } else if (imageUrl) {
-      productImage = imageUrl;
+      productImages.push(imageUrl);
     }
+    const galleryKeys = Array.isArray(attributes["gallery_object_keys"])
+      ? attributes["gallery_object_keys"].filter((key): key is string => typeof key === "string")
+      : [];
+    productImages.push(
+      ...galleryKeys.map(buildR2Url).filter((image): image is string => Boolean(image)),
+    );
   }
 
   return {
@@ -197,7 +198,9 @@ function mapProduct(value: unknown): Product | null {
     price: priceMinor / 100,
     group: groupName,
     ...(meta ? { meta } : {}),
-    ...(productImage ? { images: [productImage] } : {}),
+    ...(sizes.length ? { sizes } : {}),
+    ...(colors.length ? { colors } : {}),
+    ...(productImages.length ? { images: [...new Set(productImages)] } : {}),
   };
 }
 
@@ -232,37 +235,26 @@ export function mapBackendVendor(value: unknown): Vendor | null {
   const storefront = firstRelation(value["storefronts"]);
 
   // Support both database and API naming conventions.
-  const templateId = getString(
-    storefront,
-    "template_id",
-    "templateId",
-    "layout",
-  );
+  const templateId = getString(storefront, "template_id", "templateId", "layout");
 
-  const layoutValue = getString(
-    storefront,
-    "layout",
-    "template_id",
-    "templateId",
-  );
+  const layoutValue = getString(storefront, "layout", "template_id", "templateId");
 
   const layout = layouts.includes(layoutValue as StoreLayout)
     ? (layoutValue as StoreLayout)
     : fallback.layout;
 
-  const logoKey = getString(
-    storefront,
-    "logo_object_key",
-    "logoObjectKey",
-  );
+  const logoKey = getString(storefront, "logo_object_key", "logoObjectKey");
 
   // Also check vendor root for direct logo fields
-  const rootLogoKey = getString(value, "logo_object_key", "logoObjectKey", "logo_url", "logoUrl", "logo");
-  const coverKey = getString(
-    storefront,
-    "cover_object_key",
-    "coverObjectKey",
+  const rootLogoKey = getString(
+    value,
+    "logo_object_key",
+    "logoObjectKey",
+    "logo_url",
+    "logoUrl",
+    "logo",
   );
+  const coverKey = getString(storefront, "cover_object_key", "coverObjectKey");
 
   const logoUrl = buildR2Url(logoKey) ?? buildR2Url(rootLogoKey);
   const coverUrl = buildR2Url(coverKey);
@@ -270,17 +262,12 @@ export function mapBackendVendor(value: unknown): Vendor | null {
   const theme = extractTheme(storefront);
 
   const products = Array.isArray(value["products"])
-    ? value["products"]
-        .map(mapProduct)
-        .filter((product): product is Product => product !== null)
+    ? value["products"].map(mapProduct).filter((product): product is Product => product !== null)
     : [];
 
   const category = firstRelation(value["categories"]);
 
-  const description =
-    typeof value["description"] === "string"
-      ? value["description"]
-      : "";
+  const description = typeof value["description"] === "string" ? value["description"] : "";
 
   const monogram = name
     .split(/\s+/)
@@ -298,18 +285,15 @@ export function mapBackendVendor(value: unknown): Vendor | null {
     slug,
     name,
 
-    tagline:
-      description.split(/[.!?]/, 1)[0]?.trim() || "",
+    tagline: description.split(/[.!?]/, 1)[0]?.trim() || "",
 
     about: description || "",
 
     type: businessType,
 
-    categorySlug:
-      getString(category, "slug") ?? fallback.categorySlug,
+    categorySlug: getString(category, "slug") ?? fallback.categorySlug,
 
-    categoryLabel:
-      getString(category, "name") ?? fallback.categoryLabel,
+    categoryLabel: getString(category, "name") ?? fallback.categoryLabel,
 
     layout,
 
@@ -322,9 +306,7 @@ export function mapBackendVendor(value: unknown): Vendor | null {
 
     monogram,
 
-    theme: theme
-      ? { ...fallback.theme, ...theme }
-      : fallback.theme,
+    theme: theme ? { ...fallback.theme, ...theme } : fallback.theme,
 
     ...(theme ? { themeCustomizations: theme } : {}),
 
@@ -334,15 +316,21 @@ export function mapBackendVendor(value: unknown): Vendor | null {
 
     verified: false,
     featured: false,
-    rating: 0,
-    reviews: 0,
+    rating:
+      typeof value["rating_avg"] === "number" && Number.isFinite(value["rating_avg"])
+        ? value["rating_avg"]
+        : 0,
+    reviews:
+      typeof value["rating_count"] === "number" &&
+      Number.isInteger(value["rating_count"]) &&
+      value["rating_count"] >= 0
+        ? value["rating_count"]
+        : 0,
     orders: "New on Peniel",
 
-    location:
-      getString(value, "location") ?? "",
+    location: getString(value, "location") ?? "",
 
-    phone:
-      getString(value, "phone") ?? "",
+    phone: getString(value, "phone") ?? "",
 
     fulfilment,
 
@@ -355,19 +343,14 @@ export function mapBackendVendor(value: unknown): Vendor | null {
   };
 }
 
-export async function fetchBackendVendors(
-  search: Record<string, string> = {},
-): Promise<Vendor[]> {
+export async function fetchBackendVendors(search: Record<string, string> = {}): Promise<Vendor[]> {
   const query = new URLSearchParams(search);
   const queryString = query.toString();
 
-  const response = await fetch(
-    `/api/vendors${queryString ? `?${queryString}` : ""}`,
-    {
-      credentials: "same-origin",
-      cache: "no-store",
-    },
-  );
+  const response = await fetch(`/api/vendors${queryString ? `?${queryString}` : ""}`, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
 
   const result: unknown = await response.json();
 
@@ -385,14 +368,10 @@ export async function fetchBackendVendors(
     throw new Error(message);
   }
 
-  return result["data"]
-    .map(mapBackendVendor)
-    .filter((vendor): vendor is Vendor => vendor !== null);
+  return result["data"].map(mapBackendVendor).filter((vendor): vendor is Vendor => vendor !== null);
 }
 
-export async function fetchBackendVendor(
-  slug: string,
-): Promise<Vendor | null> {
+export async function fetchBackendVendor(slug: string): Promise<Vendor | null> {
   const matching = await fetchBackendVendors({ slug });
 
   return matching.find((vendor) => vendor.slug === slug) ?? null;

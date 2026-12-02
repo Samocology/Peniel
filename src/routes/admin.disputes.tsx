@@ -44,9 +44,12 @@ export const Route = createFileRoute("/admin/disputes")({
 
 function AdminDisputes() {
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
-  const { data: disputes = [], loading, error } = useAdminDisputes();
+  const { data: disputeData, loading, error } = useAdminDisputes();
+  const disputes = useMemo(() => disputeData ?? [], [disputeData]);
 
-  const openCases = (disputes ?? []).filter((d) => d.status !== "resolved" && d.status !== "closed");
+  const openCases = (disputes ?? []).filter(
+    (d) => d.status !== "resolved" && d.status !== "closed",
+  );
   const heldValue = openCases.reduce((total, item) => total + 0, 0);
 
   const handleResolution = async (

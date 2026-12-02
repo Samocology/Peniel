@@ -45,22 +45,22 @@ const quickFilters = [
 	"Top Rated",
 ];
 
-const ratingFilters: [string, string][] = [
-	["4.5 & above", "1,240"],
-	["4.0 & above", "2,890"],
-	["3.5 & above", "3,410"],
+const ratingFilters = [
+	"4.5 & above",
+	"4.0 & above",
+	"3.5 & above",
 ];
 
-const availabilityFilters: [string, string][] = [
-	["Open now", "890"],
-	["Available today", "1,190"],
-	["Accepts bookings", "640"],
-	["Delivers today", "530"],
+const availabilityFilters = [
+	"Open now",
+	"Available today",
+	"Accepts bookings",
+	"Delivers today",
 ];
 
-const trustFilters: [string, string][] = [
-	["Verified only", "726"],
-	["Top rated", "312"],
+const trustFilters = [
+	"Verified only",
+	"Top rated",
 ];
 
 const distances = [
@@ -524,14 +524,17 @@ function Marketplace() {
 	const locationFilteredVendors = locationQuery.trim()
 		? visibleVendors.filter((v) => (v.location ?? "").toLowerCase().includes(locationQuery.trim().toLowerCase()))
 		: visibleVendors;
-	const topRated = [...locationFilteredVendors].sort((a, b) => b.rating - a.rating).slice(0, 4);
+	const topRated = [...locationFilteredVendors]
+		.filter((vendor) => vendor.reviews > 0)
+		.sort((a, b) => b.rating - a.rating || b.reviews - a.reviews)
+		.slice(0, 4);
 
 	return (
 		<div className="min-h-screen bg-background">
 			<SiteHeader withSearch />
 			<section className="relative overflow-hidden border-b border-border/70 bg-background">
 				<div className="pointer-events-none absolute -right-20 -top-28 size-72 rounded-full bg-primary/[0.07] blur-3xl sm:-right-10 sm:-top-36" />
-				<div className="relative mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-8 sm:pt-10 lg:px-8">
+				<div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pb-5 pt-6 sm:px-6 sm:pb-8 sm:pt-10 lg:grid-cols-[1fr_.72fr] lg:px-8">
 					<div className="max-w-2xl">
 						<p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-primary sm:text-[11px]">
 							THE PENIEL MARKETPLACE
@@ -543,6 +546,38 @@ function Marketplace() {
 							Shop, eat, book and explore trusted businesses around you.
 						</p>
 					</div>
+					{locationFilteredVendors[0] && (
+						<Link
+							to="/store/$slug"
+							params={{ slug: locationFilteredVendors[0].slug }}
+							className="group relative hidden h-48 overflow-hidden rounded-2xl bg-muted sm:block lg:h-56"
+						>
+							<img
+								src={locationFilteredVendors[0].cover}
+								alt={locationFilteredVendors[0].name}
+								className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+							/>
+							<span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+							<span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-white">
+								<span className="min-w-0">
+									<span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
+										A local favourite
+									</span>
+									<span className="mt-1 block truncate font-display text-lg font-semibold">
+										{locationFilteredVendors[0].name}
+									</span>
+									<span className="mt-1 block truncate text-xs text-white/75">
+										{locationFilteredVendors[0].tagline}
+									</span>
+								</span>
+								<span className="shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">
+									{locationFilteredVendors[0].reviews > 0
+										? `★ ${locationFilteredVendors[0].rating.toFixed(1)}`
+										: "New on Peniel"}
+								</span>
+							</span>
+						</Link>
+					)}
 				</div>
 			</section>
 
@@ -615,7 +650,10 @@ function Marketplace() {
 									<div>
 										<p className="font-display font-bold">{v.name}</p>
 										<p className="text-xs opacity-80">
-											{v.location.split(",").slice(-2).join(",").trim()} · ★ {v.rating} ({v.reviews})
+											{v.location.split(",").slice(-2).join(",").trim()} ·{" "}
+											{v.reviews > 0
+												? `★ ${v.rating.toFixed(1)} (${v.reviews})`
+												: "New on Peniel"}
 										</p>
 									</div>
 									<VendorLogo vendor={v} size="sm" />
@@ -861,13 +899,21 @@ function Marketplace() {
 													{v.tagline}
 												</p>
 												<div className="mt-2 flex items-center gap-1.5">
-													<Star className="size-3 fill-current text-gold" />
-													<span className="text-[11px] font-semibold tabular-nums">
-														{v.rating.toFixed(1)}
-													</span>
-													<span className="truncate text-[10px] text-muted-foreground">
-														({v.reviews})
-													</span>
+													{v.reviews > 0 ? (
+														<>
+															<Star className="size-3 fill-current text-gold" />
+															<span className="text-[11px] font-semibold tabular-nums">
+																{v.rating.toFixed(1)}
+															</span>
+															<span className="truncate text-[10px] text-muted-foreground">
+																({v.reviews})
+															</span>
+														</>
+													) : (
+														<span className="truncate text-[10px] font-medium text-muted-foreground">
+															New on Peniel
+														</span>
+													)}
 												</div>
 											</div>
 										</Link>
@@ -904,8 +950,16 @@ function Marketplace() {
 												</p>
 											</div>
 											<div className="shrink-0 text-right">
-												<Stars value={v.rating} />
-												<p className="mt-1 text-xs text-muted-foreground">{v.reviews} reviews</p>
+												{v.reviews > 0 ? (
+													<>
+														<Stars value={v.rating} />
+														<p className="mt-1 text-xs text-muted-foreground">{v.reviews} reviews</p>
+													</>
+												) : (
+													<span className="text-xs font-medium text-muted-foreground">
+														New on Peniel
+													</span>
+												)}
 											</div>
 										</div>
 									</Link>
@@ -915,7 +969,8 @@ function Marketplace() {
 							})
 						)}
 					</div>
-					<div className="mt-9 sm:mt-12">
+					{topRated.length > 0 && (
+						<div className="mt-9 sm:mt-12">
 						<SectionHeading
 							title={`Top rated in ${selectedLocation.replace(", NG", "")}`}
 							subtitle="Businesses with the highest satisfaction scores"
@@ -950,10 +1005,11 @@ function Marketplace() {
 									<Stars value={v.rating} className="shrink-0" />
 								</Link>
 							))}
+							</div>
 						</div>
+						)}
 					</div>
 				</div>
-			</div>
 			<SiteFooter />
 		</div>
 	);
@@ -968,7 +1024,7 @@ function FilterGroup({
 	onToggle,
 }: {
 	title: string;
-	items: [string, string][];
+	items: string[];
 	icon: typeof Star;
 	idPrefix: string;
 	selectedItems: string[];
@@ -983,7 +1039,7 @@ function FilterGroup({
 				{title}
 			</h3>
 			<div className="mt-3 space-y-1">
-				{items.map(([label, count], index) => {
+				{items.map((label, index) => {
 					const id = `${idPrefix}-${title.toLowerCase().replaceAll(" ", "-")}-${index}`;
 					return (
 						<div
@@ -1000,9 +1056,6 @@ function FilterGroup({
 								className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-2 text-[13px]"
 							>
 								<span className="truncate">{label}</span>
-								<span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">
-									{count}
-								</span>
 							</label>
 						</div>
 					);

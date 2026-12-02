@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import {
   CalendarDays,
   CheckCircle2,
@@ -23,17 +25,46 @@ import {
   type OrderRecord,
   type ReviewRecord,
 } from "@/lib/api-client";
-import { fetchBackendVendor } from "@/lib/backend-catalog";
+import { mapBackendVendor } from "@/lib/backend-catalog";
 import { app, mergeVendor, useApp } from "@/lib/peniel-store";
 import { ItemArt, ItemLink, Price, StoreFooter, StoreTopBar } from "@/components/store/store-kit";
 
-export const Route = createFileRoute("/store/$slug_/product/$id")({
-  loader: ({ params }) => {
-    const base = getVendor(params.slug);
-    const vendor = base ? mergeVendor(base, app.get().accounts[base.slug]) : undefined;
-    const product = vendor?.products.find((p: Product) => p.id === params.id);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+const loadProduct = createServerFn({ method: "GET" })
+  .validator((data: { slug: string; id: string }) => data)
+  .handler(async ({ data }) => {
+    try {
+      const endpoint = new URL(
+        `/api/vendors?slug=${encodeURIComponent(data.slug)}`,
+        getRequest().url,
+      );
+      const response = await fetch(endpoint, {
+        cache: "no-store",
+        headers: { "content-type": "application/json" },
+      });
+      const result: unknown = response.ok ? await response.json() : null;
+      if (isRecord(result) && result["ok"] === true && Array.isArray(result["data"])) {
+        const vendor = mapBackendVendor(result["data"][0]);
+        const product = vendor?.products.find((item) => item.id === data.id);
+        if (vendor && product) return { vendor, product };
+      }
+    } catch (error) {
+      console.error("Could not load live product in loader:", error);
+    }
+
+    const localBase = getVendor(data.slug);
+    const vendor = localBase
+      ? mergeVendor(localBase, app.get().accounts[localBase.slug])
+      : undefined;
+    const product = vendor?.products.find((item: Product) => item.id === data.id);
     return { vendor, product };
-  },
+  });
+
+export const Route = createFileRoute("/store/$slug_/product/$id")({
+  loader: ({ params }) => loadProduct({ data: { slug: params.slug, id: params.id } }),
   head: ({ loaderData }) => {
     if (!loaderData?.vendor || !loaderData.product) {
       return {
@@ -58,10 +89,8 @@ export const Route = createFileRoute("/store/$slug_/product/$id")({
 
 function ProductPage() {
   const { vendor: initialVendor, product: initialProduct } = Route.useLoaderData();
-  const { slug, id } = Route.useParams();
-  const [vendor, setVendor] = useState(initialVendor);
-  const [product, setProduct] = useState(initialProduct);
-  const [lookupDone, setLookupDone] = useState(false);
+  const vendor = initialVendor;
+  const product = initialProduct;
   const [sel, setSel] = useState<Record<string, number>>({});
   const [day, setDay] = useState(1);
   const [qty, setQty] = useState(1);
@@ -78,29 +107,6 @@ function ProductPage() {
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const navigate = useNavigate();
   const appState = useApp();
-
-  useEffect(() => {
-    let active = true;
-    setVendor(initialVendor);
-    setProduct(initialProduct);
-    setLookupDone(false);
-    void fetchBackendVendor(slug)
-      .then((liveVendor) => {
-        if (!active || !liveVendor) return;
-        const liveProduct = liveVendor.products.find((item) => item.id === id);
-        if (liveProduct) {
-          setVendor(liveVendor);
-          setProduct(liveProduct);
-        }
-      })
-      .catch((error) => console.error("Could not load live product", error))
-      .finally(() => {
-        if (active) setLookupDone(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [id, initialProduct, initialVendor, slug]);
 
   useEffect(() => {
     if (!vendor?.id) {
@@ -140,11 +146,9 @@ function ProductPage() {
   if (!vendor || !product) {
     return (
       <div className="min-h-screen bg-background px-4 py-24 text-center">
-        <h1 className="text-2xl font-bold">{lookupDone ? "Item unavailable" : "Loading item…"}</h1>
+        <h1 className="text-2xl font-bold">Item unavailable</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {lookupDone
-            ? "This item is not available in a published storefront."
-            : "Please wait while we load the item."}
+          This item is not available in a published storefront.
         </p>
       </div>
     );
@@ -196,8 +200,11 @@ function ProductPage() {
         ]
       : vendor.type === "fashion"
         ? [
-            ["Size", ["UK 6", "UK 8", "UK 10", "UK 12", "UK 14"]],
-            ["Colour", ["Indigo", "Ochre", "Noir"]],
+            [
+              "Size",
+              product.sizes?.length ? product.sizes : ["UK 6", "UK 8", "UK 10", "UK 12", "UK 14"],
+            ],
+            ...(product.colors?.length ? [["Colour", product.colors] as [string, string[]]] : []),
           ]
         : vendor.type === "beauty"
           ? [
@@ -240,6 +247,7 @@ function ProductPage() {
       qty,
       price: product.price,
       productId: product.id,
+      image: activeProductImage,
     });
     toast.success(`${product.name} added to cart`, {
       action: { label: "View cart", onClick: () => navigate({ to: "/cart" }) },
@@ -284,7 +292,7 @@ function ProductPage() {
   return (
     <div className="min-h-screen" style={{ background: t.bg, color: t.ink }}>
       <StoreTopBar vendor={vendor} />
-      <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-5 sm:px-6 lg:px-10 lg:pt-8">
+      <main className="mx-auto max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 sm:pb-16 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/store/$slug"
@@ -504,7 +512,7 @@ function ProductPage() {
               </div>
             </div>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 hidden flex-col gap-3 sm:flex sm:flex-row">
               <div
                 className="flex w-fit items-center gap-4 border px-3 py-2.5"
                 style={{ borderColor: t.line, borderRadius: t.radius }}
@@ -546,6 +554,55 @@ function ProductPage() {
               Secure checkout · Your order is managed through Peniel
             </p>
           </section>
+        </div>
+
+        <div
+          className="fixed inset-x-0 z-40 border-t px-4 py-3 shadow-[0_-8px_24px_-20px_rgba(0,0,0,.45)] sm:hidden"
+          style={{
+            bottom:
+              appState.user?.role === "customer"
+                ? "calc(5.25rem + env(safe-area-inset-bottom))"
+                : "env(safe-area-inset-bottom)",
+            borderColor: t.line,
+            background: t.bg,
+          }}
+        >
+          <div className="mx-auto flex max-w-lg items-center gap-3">
+            <div
+              className="flex h-11 shrink-0 items-center gap-2 border px-2"
+              style={{ borderColor: t.line, borderRadius: t.radius }}
+            >
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                onClick={() => setQty(Math.max(1, qty - 1))}
+                className="grid size-8 place-items-center"
+              >
+                <Minus className="size-4" />
+              </button>
+              <span className="w-4 text-center text-sm font-semibold tabular-nums">{qty}</span>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                onClick={() => setQty(qty + 1)}
+                className="grid size-8 place-items-center"
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={add}
+              disabled={!available}
+              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-4 text-xs font-semibold disabled:opacity-50"
+              style={{ background: t.accent, color: t.accentInk, borderRadius: t.radius }}
+            >
+              <span className="truncate">
+                {available ? (isService ? "Add booking" : "Add to cart") : "Unavailable"}
+              </span>
+              <span className="shrink-0 tabular-nums">{naira(product.price * qty)}</span>
+            </button>
+          </div>
         </div>
 
         <section

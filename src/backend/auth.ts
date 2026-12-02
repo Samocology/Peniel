@@ -308,7 +308,7 @@ async function createSupabaseUser(
       email_confirm: false,
       user_metadata: {
         full_name: name,
-        signup_intent: ["vendor", "admin", "super_admin"].includes(String(intentRole)) ? String(intentRole) : "customer",
+        signup_intent: intentRole === "vendor" ? "vendor" : "customer",
       },
     }),
   });
@@ -591,10 +591,7 @@ async function userResponse(user: SupabaseUser | undefined, config?: { url: stri
   if (!user?.id) return null;
   const metadataName = user.user_metadata?.["full_name"];
   const signupIntent = user.user_metadata?.["signup_intent"];
-  let role =
-    typeof signupIntent === "string" && ["vendor", "admin", "super_admin"].includes(signupIntent)
-      ? signupIntent
-      : "customer";
+  let role = signupIntent === "vendor" ? "vendor" : "customer";
   if (config && user?.id) {
     try {
       const response = await fetch(`${config.url}/rest/v1/profiles?id=eq.${user.id}&select=role`, {
@@ -1294,7 +1291,7 @@ async function ensureOAuthSignupIntent(
   user: SupabaseUser,
   requestedRole: string,
 ): Promise<SupabaseUser> {
-  const role = ["vendor", "admin", "super_admin"].includes(requestedRole) ? requestedRole : "customer";
+  const role = requestedRole === "vendor" ? "vendor" : "customer";
   if (user.user_metadata?.["signup_intent"] === role) return user;
 
   const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;

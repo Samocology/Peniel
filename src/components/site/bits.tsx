@@ -114,7 +114,13 @@ export function VendorCard({ vendor, compact = false }: { vendor: Vendor; compac
       <div className="p-3.5">
         <div className="flex items-start justify-between gap-2">
           <h3 className="truncate text-sm font-semibold">{vendor.name}</h3>
-          <Stars value={vendor.rating} className="shrink-0 text-xs" />
+          {vendor.reviews > 0 ? (
+            <Stars value={vendor.rating} className="shrink-0 text-xs" />
+          ) : (
+            <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+              New on Peniel
+            </span>
+          )}
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
           {vendor.categoryLabel} · {vendor.location.split(",").slice(-2).join(",").trim()}
@@ -128,7 +134,9 @@ export function VendorCard({ vendor, compact = false }: { vendor: Vendor; compac
                 ? "Book appointment"
                 : "Reserve room"}
             </span>
-            <span className="rounded-md bg-muted px-2 py-1">{vendor.reviews} reviews</span>
+            <span className="rounded-md bg-muted px-2 py-1">
+              {vendor.reviews > 0 ? `${vendor.reviews} reviews` : "Be the first to review"}
+            </span>
           </div>
         )}
       </div>
