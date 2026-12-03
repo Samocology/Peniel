@@ -358,17 +358,20 @@ async function updateVendorProfile(request: Request, env: BackendEnv, identity: 
 }
 
 // GET /api/vendor/reviews?vendor_id=...
-async function getVendorReviews(request: Request, env: BackendEnv, identity: Identity) {
+async function getVendorReviews(request: Request, env: BackendEnv) {
   const url = new URL(request.url);
   const vendorId = url.searchParams.get("vendor_id") ?? "";
   if (!isUuid(vendorId)) return json({ ok: false, error: "Valid vendor_id required." }, 400);
   const q = new URLSearchParams({
-    select: "id,rating,body,moderation_status,created_at,profiles(full_name)",
+    select: "id,rating,body,moderation_status,created_at",
     vendor_id: `eq.${vendorId}`,
+    moderation_status: "eq.published",
     order: "created_at.desc",
     limit: "100",
   });
-  const r = await db(env, `reviews?${q}`, identity.accessToken);
+  const anonKey = env.SUPABASE_ANON_KEY;
+  if (!anonKey) return json({ ok: false, error: "Review data is not configured." }, 503);
+  const r = await db(env, `reviews?${q}`, anonKey);
   const p = await payload(r);
   if (!r.ok) return dbErr(r.status, p);
   return json({ ok: true, data: p });
@@ -388,6 +391,9 @@ async function submitReview(request: Request, env: BackendEnv, identity: Identit
       400,
     );
   }
+  if (body.length < 8 || body.length > 1500) {
+    return json({ ok: false, error: "Review text must be between 8 and 1500 characters." }, 400);
+  }
   const r = await db(env, "reviews", identity.accessToken, {
     method: "POST",
     body: JSON.stringify({
@@ -396,6 +402,7 @@ async function submitReview(request: Request, env: BackendEnv, identity: Identit
       vendor_id: vendorId,
       rating,
       body,
+      moderation_status: "published",
     }),
   });
   const p = await payload(r);
@@ -430,6 +437,9 @@ export async function handleVendorRequest(
   try {
     if (!isSameOriginMutation(request))
       return json({ ok: false, error: "Cross-origin mutation rejected." }, 403);
+    if (pathname === "/api/vendor/reviews" && request.method === "GET")
+      return getVendorReviews(request, env);
+
     const auth = await requireIdentity(request, env);
     if ("response" in auth) return auth.response;
     const { identity } = auth;
@@ -444,8 +454,6 @@ export async function handleVendorRequest(
       return updateStorefront(request, env, identity);
     if (pathname === "/api/vendor/profile" && request.method === "PATCH")
       return updateVendorProfile(request, env, identity);
-    if (pathname === "/api/vendor/reviews" && request.method === "GET")
-      return getVendorReviews(request, env, identity);
     if (pathname === "/api/vendor/reviews" && request.method === "POST")
       return submitReview(request, env, identity);
     if (pathname === "/api/vendor/customers" && request.method === "GET")

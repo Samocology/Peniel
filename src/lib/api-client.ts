@@ -151,7 +151,7 @@ export type ReviewRecord = {
   body: string;
   moderation_status: string;
   created_at: string;
-  profiles: { full_name: string } | null;
+  profiles?: { full_name: string } | null;
 };
 
 export type BookingRecord = {

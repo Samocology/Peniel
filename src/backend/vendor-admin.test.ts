@@ -41,6 +41,75 @@ function authedRequest(path: string, method = "GET", body?: unknown) {
 
 // ── Vendor API ────────────────────────────────────────────────────────────────
 
+test("published vendor reviews are readable without authentication", async () => {
+  const vendorId = "123e4567-e89b-12d3-a456-426614174000";
+  const response = await withFetchMock(
+    async (input, init) => {
+      const url = new URL(String(input));
+      assert.equal(url.pathname, "/rest/v1/reviews");
+      assert.equal(url.searchParams.get("vendor_id"), `eq.${vendorId}`);
+      assert.equal(url.searchParams.get("moderation_status"), "eq.published");
+      assert.equal(new Headers(init?.headers).get("apikey"), env.SUPABASE_ANON_KEY);
+      assert.equal(
+        new Headers(init?.headers).get("authorization"),
+        `Bearer ${env.SUPABASE_ANON_KEY}`,
+      );
+      return Response.json([
+        {
+          id: "review-1",
+          rating: 5,
+          body: "Excellent service",
+          moderation_status: "published",
+        },
+      ]);
+    },
+    () =>
+      handleVendorRequest(
+        new Request(`https://peniel.test/api/vendor/reviews?vendor_id=${vendorId}`),
+        env,
+      ),
+  );
+
+  assert.equal(response?.status, 200);
+  assert.equal(((await response?.json()) as { ok: boolean }).ok, true);
+});
+
+test("customer reviews are saved as published after authenticated submission", async () => {
+  const vendorOrderId = "123e4567-e89b-12d3-a456-426614174001";
+  const vendorId = "123e4567-e89b-12d3-a456-426614174002";
+  let insertedReview: Record<string, unknown> | null = null;
+  const response = await withFetchMock(
+    async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/auth/v1/user")) {
+        return Response.json({ id: "customer-1", email: "customer@test.com" });
+      }
+      if (new URL(url).pathname === "/rest/v1/reviews") {
+        insertedReview = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return Response.json([{ ...insertedReview, id: "review-1" }], { status: 201 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    },
+    () =>
+      handleVendorRequest(
+        authedRequest("/api/vendor/reviews", "POST", {
+          vendorOrderId,
+          vendorId,
+          rating: 5,
+          body: "Excellent service",
+        }),
+        env,
+      ),
+  );
+
+  assert.equal(response?.status, 201);
+  assert.ok(insertedReview);
+  assert.equal(insertedReview["customer_id"], "customer-1");
+  assert.equal(insertedReview["vendor_order_id"], vendorOrderId);
+  assert.equal(insertedReview["vendor_id"], vendorId);
+  assert.equal(insertedReview["moderation_status"], "published");
+});
+
 test("vendor orders endpoint requires authentication", async () => {
   const response = await withFetchMock(
     async (input) => {

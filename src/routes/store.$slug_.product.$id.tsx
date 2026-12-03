@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { getVendor, naira, type Product } from "@/lib/data";
+import { getVendor, naira, type Product, type Vendor } from "@/lib/data";
 import {
   customersApi,
   ordersApi,
@@ -25,9 +25,10 @@ import {
   type OrderRecord,
   type ReviewRecord,
 } from "@/lib/api-client";
-import { mapBackendVendor } from "@/lib/backend-catalog";
+import { fetchBackendVendor, mapBackendVendor } from "@/lib/backend-catalog";
 import { app, mergeVendor, useApp } from "@/lib/peniel-store";
 import { ItemArt, ItemLink, Price, StoreFooter, StoreTopBar } from "@/components/store/store-kit";
+import { supabase } from "@/lib/supabase";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -89,8 +90,17 @@ export const Route = createFileRoute("/store/$slug_/product/$id")({
 
 function ProductPage() {
   const { vendor: initialVendor, product: initialProduct } = Route.useLoaderData();
-  const vendor = initialVendor;
-  const product = initialProduct;
+  const { slug, id } = Route.useParams();
+  const [clientLookup, setClientLookup] = useState<{
+    vendor: Vendor | null;
+    product: Product | null;
+  } | null>(null);
+  const resolvedProduct =
+    initialVendor && initialProduct
+      ? { vendor: initialVendor, product: initialProduct }
+      : clientLookup;
+  const vendor = resolvedProduct?.vendor ?? null;
+  const product = resolvedProduct?.product ?? null;
   const [sel, setSel] = useState<Record<string, number>>({});
   const [day, setDay] = useState(1);
   const [qty, setQty] = useState(1);
@@ -109,23 +119,66 @@ function ProductPage() {
   const appState = useApp();
 
   useEffect(() => {
+    if (initialVendor && initialProduct) return;
+
+    let active = true;
+    void fetchBackendVendor(slug)
+      .then((liveVendor) => {
+        if (!active) return;
+        const liveProduct = liveVendor?.products.find((item) => item.id === id) ?? null;
+        setClientLookup({
+          vendor: liveProduct ? liveVendor : null,
+          product: liveProduct,
+        });
+      })
+      .catch((error: unknown) => {
+        console.error("Could not verify product from the browser:", error);
+        if (active) setClientLookup({ vendor: null, product: null });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, initialProduct, initialVendor, slug]);
+
+  useEffect(() => {
     if (!vendor?.id) {
       setReviewsLoading(false);
       return;
     }
     let active = true;
+    let requestId = 0;
     setReviewsLoading(true);
-    void reviewsApi
-      .vendor(vendor.id)
-      .then((result) => {
-        if (active && result.ok)
-          setLiveReviews(result.data.filter((review) => review.moderation_status === "published"));
-      })
-      .finally(() => {
-        if (active) setReviewsLoading(false);
-      });
+    const refreshReviews = () => {
+      const currentRequestId = ++requestId;
+      void reviewsApi
+        .vendor(vendor.id)
+        .then((result) => {
+          if (active && currentRequestId === requestId && result.ok) {
+            setLiveReviews(result.data.filter((review) => review.moderation_status === "published"));
+          }
+        })
+        .finally(() => {
+          if (active && currentRequestId === requestId) setReviewsLoading(false);
+        });
+    };
+    const channel = supabase
+      ?.channel(`store-reviews-${vendor.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "reviews",
+          filter: `vendor_id=eq.${vendor.id}`,
+        },
+        refreshReviews,
+      )
+      .subscribe();
+    refreshReviews();
     return () => {
       active = false;
+      if (channel && supabase) void supabase.removeChannel(channel);
     };
   }, [vendor?.id]);
 
@@ -144,6 +197,18 @@ function ProductPage() {
   }, []);
 
   if (!vendor || !product) {
+    if (clientLookup === null) {
+      return (
+        <div
+          className="grid min-h-screen place-items-center bg-background text-foreground"
+          role="status"
+          aria-label="Loading product"
+        >
+          <span className="size-8 animate-spin rounded-full border-2 border-current border-r-transparent" />
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-background px-4 py-24 text-center">
         <h1 className="text-2xl font-bold">Item unavailable</h1>
@@ -274,19 +339,26 @@ function ProductPage() {
     }
     setReviewSuccess(true);
     setReviewBody("");
+    const savedReview = result.data[0];
+    if (savedReview) {
+      setLiveReviews((current) => [
+        savedReview,
+        ...current.filter((review) => review.id !== savedReview.id),
+      ]);
+    }
     setCustomerReviews((current) => [
       ...current,
       {
-        id: `pending-${reviewOrderId}`,
+        id: savedReview?.id ?? `saved-${reviewOrderId}`,
         rating: reviewRating,
         body: reviewBody.trim(),
-        moderation_status: "pending",
-        created_at: new Date().toISOString(),
+        moderation_status: "published",
+        created_at: savedReview?.created_at ?? new Date().toISOString(),
         vendor_order_id: reviewOrderId,
         vendor_id: vendor.id!,
       },
     ]);
-    toast.success("Thank you. Your review has been submitted for moderation.");
+    toast.success("Thank you. Your review is now visible to other customers.");
   };
 
   return (
@@ -771,8 +843,8 @@ function ProductPage() {
                 <div>
                   <p className="font-semibold">Review submitted</p>
                   <p className="mt-1 opacity-65">
-                    Thanks for taking the time. Your review will appear once it has passed
-                    moderation.
+                    Thanks for taking the time. Your review is published and visible to other
+                    customers.
                   </p>
                 </div>
               </div>

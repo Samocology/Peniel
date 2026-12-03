@@ -3,8 +3,6 @@ import {
   CinematicStore,
   EditorialStore,
   GalleryStore,
-  GridStore,
-  PlayfulStore,
 } from "@/components/store/layouts-a";
 import { ReservationStore } from "@/components/store/layouts-b";
 import { ComposedStore } from "@/components/store/layouts-c";
@@ -27,9 +25,20 @@ export function StorefrontDesign({
   if (layout === "builder") return <BuilderStore vendor={vendor} />;
   if (layout === "editorial") return <EditorialStore vendor={vendor} />;
   if (layout === "gallery") return <GalleryStore vendor={vendor} />;
-  if (layout === "playful") return <PlayfulStore vendor={vendor} />;
+  if (layout === "playful") {
+    return (
+      <ComposedStore
+        vendor={vendor}
+        tpl={{ ...template, hero: "centered", catalog: "polaroid" }}
+      />
+    );
+  }
   if (layout === "reservation") return <ReservationStore vendor={vendor} />;
-  if (layout === "grid") return <GridStore vendor={vendor} />;
+  if (layout === "grid") {
+    return (
+      <ComposedStore vendor={vendor} tpl={{ ...template, hero: "poster", catalog: "board" }} />
+    );
+  }
 
   return <ComposedStore vendor={vendor} tpl={{ ...template, hero: "poster", catalog: "bento" }} />;
 }

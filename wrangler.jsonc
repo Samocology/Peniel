@@ -1,15 +1,29 @@
-﻿{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "peniel",
-  "main": "src/server.ts",
-  "compatibility_date": "2026-10-30",
-  "compatibility_flags": ["nodejs_compat"],
-  "keep_vars": true,
-  "observability": {
-    "enabled": true,
-  },
-  "vars": {
-    "APP_BASE_URL": "https://peniel.godstimesml.workers.dev/",
-    "WHATSAPP_MODE": "disabled",
-  },
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "peniel",
+	"main": "src/server.ts",
+	"compatibility_date": "2026-10-30",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"keep_vars": true,
+	"observability": {
+		"enabled": true,
+	},
+	"vars": {
+		"APP_BASE_URL": "https://peniel.godstimesml.workers.dev/",
+		"WHATSAPP_MODE": "disabled",
+		"BREVO_SENDER_EMAIL": "penielmultibussiness@gmail.com",
+		"FLUTTERWAVE_PUBLIC_KEY": "FLWPUBK-7af9c292a80886e4609f984034ee94ec-X",
+		"FLUTTERWAVE_WEBHOOK_SECRET_HASH": "Godismynumber-1.Godismynumber-1.Godismynumber-1.Godismynumber-1.",
+		"R2_ACCESS_KEY_ID": "cfca2140ccd19a366ca37fae44306125",
+		"R2_ACCOUNT_ID": "79480250a4981eff919431406b114a49",
+		"R2_BUCKET_PRIVATE": "peniel-media-private",
+		"R2_BUCKET_PUBLIC": "peniel-media-public",
+		"R2_PUBLIC_MEDIA_URL": "https://pub-d473c936045541be8e8ec4972efdf0ea.r2.dev",
+		"R2_SECRET_ACCESS_KEY": "453b5288bc812e29ea440ecba475a0964945a6773c057280a13fa6f69480465a",
+		"SUPABASE_ANON_KEY": "sb_publishable_oyYT5hG8HuoeBNu_MwNQeQ_HdVnOGU1",
+		"SUPABASE_URL": "https://fooallavnncaqwkstkbo.supabase.co",
+	},
+	"assets__added": {},
 }
