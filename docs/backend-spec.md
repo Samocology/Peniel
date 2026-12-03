@@ -242,15 +242,16 @@ For local development copy `.env.example` to `.dev.vars` (never commit that file
 ### 1. Supabase
 
 1. Create a free project at https://supabase.com/
-2. In the SQL editor, run `supabase/migrations/20261108180000_peniel_core.sql`
-3. Then run `supabase/migrations/20261108180001_peniel_bookings_payouts_promos.sql`
-4. Set Auth email confirmation redirect URL to your app origin
-5. Provision the first admin via a controlled server-side process only:
+2. Apply the files in `supabase/migrations/` in timestamp order, including
+   `20261203150000_peniel_flutterwave_wallet_topups.sql` for wallet top-up initialization and
+   confirmation. Existing projects should apply any migrations that have not yet been applied.
+3. Set Auth email confirmation redirect URL to your app origin
+4. Provision the first admin via a controlled server-side process only:
    ```sql
    UPDATE public.profiles SET role = 'admin' WHERE id = '<user-uuid>';
    ```
    Never use `signup_intent` metadata as an admin role source.
-6. Keep the Supabase project active — free projects pause after 1 week of inactivity.
+5. Keep the Supabase project active — free projects pause after 1 week of inactivity.
    Use the Supabase dashboard or a scheduled ping to prevent pausing.
 
 ### 2. Cloudflare Workers
@@ -273,9 +274,17 @@ wrangler secret put R2_SECRET_ACCESS_KEY
 ### 3. Flutterwave webhooks
 
 1. Flutterwave dashboard → Settings → Webhooks
-2. Webhook URL: `https://your-domain.com/api/webhooks/flutterwave`
-3. Copy Secret Hash → set as `FLUTTERWAVE_WEBHOOK_SECRET_HASH`
-4. Redirect URL (in payment init): `https://your-domain.com/payment`
+2. For the current deployment, enter this webhook URL:
+   `https://peniel.godstimesml.workers.dev/api/webhooks/flutterwave`
+   If using a custom domain, use `<your-domain>/api/webhooks/flutterwave` instead.
+3. Enable the successful charge/completed transaction event.
+4. Copy the dashboard's Secret Hash and set it as the Worker secret
+   `FLUTTERWAVE_WEBHOOK_SECRET_HASH` (it is not the Flutterwave API secret key).
+5. Set `FLUTTERWAVE_SECRET_KEY` to the matching test or live API secret key.
+6. Payment redirects return to `https://peniel.godstimesml.workers.dev/payment` for the current
+   deployment; `APP_BASE_URL` controls this URL.
+7. Wallet top-ups are verified through the same webhook and return-verification endpoint as order
+   payments, but are credited to the customer wallet only after server-side provider verification.
 
 ### 4. WhatsApp (disabled by default — zero cost until enabled)
 

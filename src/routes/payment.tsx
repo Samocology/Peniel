@@ -29,7 +29,7 @@ export const Route = createFileRoute("/payment")({
 
 function PaymentPage() {
   const { status, tx_ref: reference, transaction_id: transactionId } = Route.useSearch();
-  const isWallet = reference === "wallet";
+  const isWalletTopup = reference?.startsWith("wallet-topup-") ?? false;
   const [paymentState, setPaymentState] = useState<PaymentState>("processing");
 
   useEffect(() => {
@@ -39,7 +39,7 @@ function PaymentPage() {
     }
     if (status?.toLowerCase() === "success" && !reference && !transactionId) {
       // Wallet-only payment: no Flutterwave transaction involved.
-      app.clearCart();
+      if (!isWalletTopup) app.clearCart();
       setPaymentState("success");
       return;
     }
@@ -63,7 +63,7 @@ function PaymentPage() {
           setPaymentState("failed");
           return;
         }
-        app.clearCart();
+        if (!isWalletTopup) app.clearCart();
         setPaymentState("success");
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -73,7 +73,7 @@ function PaymentPage() {
     })();
 
     return () => controller.abort();
-  }, [reference, status, transactionId]);
+  }, [isWalletTopup, reference, status, transactionId]);
 
   const config = {
     processing: {
@@ -86,8 +86,8 @@ function PaymentPage() {
       icon: <CheckCircle2 className="size-8 text-success" />,
       tone: "bg-success/12",
       title: "Payment verified",
-      body: isWallet
-        ? "Your order has been paid using your Peniel Wallet."
+      body: isWalletTopup
+        ? "Flutterwave confirmed your payment and your Peniel Wallet has been funded."
         : "Flutterwave confirmed your payment and the order has been recorded.",
     },
     failed: {
@@ -117,8 +117,8 @@ function PaymentPage() {
 
           <dl className="mt-7 space-y-3 rounded-2xl border border-border bg-muted/40 p-5 text-left text-sm">
             {[
-              ["Reference", isWallet ? "Wallet" : (reference ?? "Unavailable")],
-              ["Payment provider", isWallet ? "Peniel Wallet" : "Flutterwave"],
+              ["Reference", reference ?? "Unavailable"],
+              ["Payment provider", isWalletTopup ? "Flutterwave wallet top-up" : "Flutterwave"],
               ["Status", paymentState],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3">

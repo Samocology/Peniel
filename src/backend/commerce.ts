@@ -839,10 +839,25 @@ async function verifyPayment(request: Request, env: BackendEnv, identity: Identi
   );
   const paymentPayload = await databasePayload(ownedPayment);
   if (!ownedPayment.ok) return errorFromDatabase(ownedPayment.status, paymentPayload);
-  if (!Array.isArray(paymentPayload) || !paymentPayload[0]) {
-    return json({ ok: false, error: "Payment not found." }, 404);
+  let payment: { amount_minor: number; currency: string };
+  let isWalletTopup = false;
+  if (Array.isArray(paymentPayload) && paymentPayload[0]) {
+    payment = paymentPayload[0] as { amount_minor: number; currency: string };
+  } else {
+    const ownedTopup = await databaseRequest(
+      env,
+      `wallet_topups?select=reference,amount_minor,currency&reference=eq.${encodeURIComponent(reference)}&customer_id=eq.${encodeURIComponent(identity.id)}&limit=1`,
+      identity.accessToken,
+    );
+    const topupPayload = await databasePayload(ownedTopup);
+    if (!ownedTopup.ok) return errorFromDatabase(ownedTopup.status, topupPayload);
+    if (!Array.isArray(topupPayload) || !topupPayload[0]) {
+      return json({ ok: false, error: "Payment not found." }, 404);
+    }
+    payment = topupPayload[0] as { amount_minor: number; currency: string };
+    isWalletTopup = true;
   }
-  const payment = paymentPayload[0] as { amount_minor: number; currency: string; status: string };
+
   const verifyResponse = await fetch(
     `https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`,
     { headers: { authorization: `Bearer ${env.FLUTTERWAVE_SECRET_KEY}` } },
@@ -877,12 +892,16 @@ async function verifyPayment(request: Request, env: BackendEnv, identity: Identi
   ).join("");
   const result = await databaseRequest(
     env,
-    "rpc/confirm_flutterwave_payment",
+    isWalletTopup
+      ? "rpc/confirm_flutterwave_wallet_topup"
+      : "rpc/confirm_flutterwave_payment",
     "",
     {
       method: "POST",
       body: JSON.stringify({
-        p_event_id: `return:${transactionId}`,
+        p_event_id: isWalletTopup
+          ? `return:wallet-topup:${transactionId}`
+          : `return:${transactionId}`,
         p_reference: reference,
         p_transaction_id: transactionId,
         p_amount_minor: payment.amount_minor,
@@ -944,37 +963,57 @@ async function flutterwaveWebhook(request: Request, env: BackendEnv) {
     data?: { status?: string; tx_ref?: string; amount?: number; currency?: string; id?: number };
   } | null;
   const paymentData = verifiedPayload?.data;
+  const amountMinor = moneyToMinor(paymentData?.amount);
   if (
     !verifyResponse.ok ||
     verifiedPayload?.status !== "success" ||
     paymentData?.status !== "successful" ||
     String(paymentData.id) !== transactionId ||
     paymentData.tx_ref !== reference ||
-    typeof paymentData.amount !== "number" ||
+    amountMinor === null ||
     typeof paymentData.currency !== "string"
   ) {
     return json({ ok: false, error: "Provider transaction verification failed." }, 409);
   }
+
+  const topupLookup = await fetch(
+    `${service.url}/rest/v1/wallet_topups?select=reference&reference=eq.${encodeURIComponent(reference)}&limit=1`,
+    {
+      headers: {
+        apikey: service.key,
+        authorization: `Bearer ${service.key}`,
+      },
+    },
+  );
+  const topupPayload = await databasePayload(topupLookup);
+  if (!topupLookup.ok) return errorFromDatabase(topupLookup.status, topupPayload);
+  const isWalletTopup = Array.isArray(topupPayload) && topupPayload.length > 0;
+
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawBody));
   const payloadDigest = Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
-  const confirmation = await fetch(`${service.url}/rest/v1/rpc/confirm_flutterwave_payment`, {
-    method: "POST",
-    headers: {
-      apikey: service.key,
-      authorization: `Bearer ${service.key}`,
-      "content-type": "application/json",
+  const confirmation = await fetch(
+    `${service.url}/rest/v1/rpc/${isWalletTopup ? "confirm_flutterwave_wallet_topup" : "confirm_flutterwave_payment"}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: service.key,
+        authorization: `Bearer ${service.key}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        p_event_id: isWalletTopup
+          ? `flutterwave:wallet-topup:${transactionId}`
+          : `flutterwave:${transactionId}`,
+        p_reference: reference,
+        p_transaction_id: transactionId,
+        p_amount_minor: amountMinor,
+        p_currency: paymentData.currency,
+        p_payload_digest: payloadDigest,
+      }),
     },
-    body: JSON.stringify({
-      p_event_id: `flutterwave:${transactionId}`,
-      p_reference: reference,
-      p_transaction_id: transactionId,
-      p_amount_minor: moneyToMinor(paymentData.amount),
-      p_currency: paymentData.currency,
-      p_payload_digest: payloadDigest,
-    }),
-  });
+  );
   const result = await databasePayload(confirmation);
   if (!confirmation.ok) return errorFromDatabase(confirmation.status, result);
   return json({ ok: true, data: { accepted: true } });
@@ -1121,7 +1160,7 @@ async function topupWallet(request: Request, env: BackendEnv, identity: Identity
   if (!/^[a-zA-Z0-9:_-]{8,120}$/.test(key)) {
     return json({ ok: false, error: "A valid idempotency key is required." }, 400);
   }
-  if (!env.FLUTTERWAVE_SECRET_KEY || !env.APP_BASE_URL) {
+  if (!env.FLUTTERWAVE_SECRET_KEY || !env.APP_BASE_URL || !serviceConfig(env)) {
     return json(
       { ok: false, error: "Payments are not configured. Wallet top-up is unavailable." },
       503,
@@ -1131,47 +1170,16 @@ async function topupWallet(request: Request, env: BackendEnv, identity: Identity
   const appUrl = env.APP_BASE_URL.replace(/\/+$/, "");
   const reference = `wallet-topup-${key}`;
 
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceKey) {
-    return json({ ok: false, error: "Server payment configuration is incomplete." }, 503);
-  }
-
-  const created = await databaseRequest(env, "payments", serviceKey, {
-    method: "POST",
-    body: JSON.stringify({
-      order_id: null,
-      reference,
-      provider: "wallet_topup",
-      provider_transaction_id: null,
-      amount_minor: amountMinor,
-      currency: "NGN",
-      checkout_url: null,
-      idempotency_key: key,
-      status: "initialized",
-    }),
-  });
-  const createdPayload = await databasePayload(created);
-  if (!created.ok) return errorFromDatabase(created.status, createdPayload);
-
-  const paymentData = {
-    id: null,
-    reference,
-    amount_minor: amountMinor,
-    checkout_url: null as unknown,
-    status: "initialized",
-  };
-
-  const paymentKey = `wallet-topup:${key}`;
   const paymentInit = await databaseRequest(
     env,
-    "rpc/initialize_flutterwave_payment",
+    "rpc/initialize_flutterwave_wallet_topup",
     identity.accessToken,
     {
       method: "POST",
       body: JSON.stringify({
-        p_order_id: null,
-        p_idempotency_key: paymentKey,
         p_reference: reference,
+        p_amount_minor: amountMinor,
+        p_idempotency_key: key,
       }),
     },
   );
@@ -1234,7 +1242,7 @@ async function topupWallet(request: Request, env: BackendEnv, identity: Identity
 
   const persistUrl = await databaseRequest(
     env,
-    "rpc/set_flutterwave_checkout_url",
+    "rpc/set_flutterwave_wallet_topup_checkout_url",
     identity.accessToken,
     {
       method: "POST",

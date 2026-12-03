@@ -2,7 +2,9 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { useEffect, useState } from "react";
 import type { Vendor } from "@/lib/data";
+import { fetchBackendVendor } from "@/lib/backend-catalog";
 import { defaultTemplateFor, getTemplate } from "@/lib/templates";
 import {
   classifyStorefrontLookup,
@@ -12,17 +14,7 @@ import {
 } from "@/lib/storefront";
 import { StoreFooter, StoreTopBar } from "@/components/store/store-kit";
 import { StorefrontDesign } from "@/components/store/storefront-design";
-import {
-  StoreHeroSkeleton,
-  BuilderHeroSkeleton,
-  EditorialHeroSkeleton,
-  GalleryHeroSkeleton,
-  PlayfulHeroSkeleton,
-  GridHeroSkeleton,
-  ReservationHeroSkeleton,
-  CatalogueSkeleton,
-  ComposedHeroSkeleton,
-} from "@/components/store/store-skeletons";
+import { StorefrontSkeleton } from "@/components/store/store-skeletons";
 
 const loadStorefront = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
@@ -32,6 +24,7 @@ const loadStorefront = createServerFn({ method: "GET" })
       const response = await fetch(endpoint, {
         credentials: "same-origin",
         cache: "no-store",
+        signal: AbortSignal.timeout(8000),
         headers: { "content-type": "application/json" },
       });
       const result: unknown = response.ok ? await response.json() : null;
@@ -51,50 +44,67 @@ const loadStorefront = createServerFn({ method: "GET" })
     }
   });
 
-function StoreSkeleton() {
-  const theme = {
-    bg: "#ffffff",
-    ink: "#111827",
-    accent: "#2563eb",
-    accentInk: "#ffffff",
-    soft: "#f3f4f6",
-    line: "rgba(0,0,0,0.1)",
-    radius: "0.75rem",
-    heading: "var(--font-display)",
-  };
+const storefrontLookups = new Map<string, Promise<Vendor | null>>();
 
-  return (
-    <div className="min-h-screen" style={{ background: theme.bg, color: theme.ink }}>
-      <header
-        aria-hidden="true"
-        className="store-topbar fixed inset-x-0 top-0 z-50 border-b backdrop-blur-2xl"
-        style={{ background: `${theme.bg}ed`, borderColor: theme.line, color: theme.ink }}
-      >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-3 py-2.5 sm:px-5 lg:px-8">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="size-9 animate-pulse rounded-full"
-              style={{ background: theme.soft }}
-            />
-            <span className="h-3.5 w-28 animate-pulse rounded" style={{ background: theme.soft }} />
-          </div>
-          <div className="hidden items-center gap-3 lg:flex">
-            <span className="h-3 w-12 animate-pulse rounded" style={{ background: theme.soft }} />
-            <span className="h-3 w-12 animate-pulse rounded" style={{ background: theme.soft }} />
-          </div>
-          <span className="size-9 animate-pulse rounded-full" style={{ background: theme.soft }} />
-        </div>
-      </header>
-      <StoreHeroSkeleton theme={theme} />
-      <CatalogueSkeleton theme={theme} />
-      <footer
-        className="border-t px-5 py-8 text-center text-[11px] opacity-55"
-        style={{ borderColor: theme.line }}
-      >
-        © {new Date().getFullYear()} Peniel.
-      </footer>
-    </div>
+function lookupStorefrontVendor(slug: string) {
+  const pending = storefrontLookups.get(slug);
+  if (pending) return pending;
+
+  const request = fetchBackendVendor(slug);
+  storefrontLookups.set(slug, request);
+  void request.then(
+    () => {
+      if (storefrontLookups.get(slug) === request) storefrontLookups.delete(slug);
+    },
+    () => {
+      if (storefrontLookups.get(slug) === request) storefrontLookups.delete(slug);
+    },
   );
+  return request;
+}
+
+function StoreSkeleton({
+  slug,
+  previewTemplateId,
+}: {
+  slug: string;
+  previewTemplateId?: string | undefined;
+}) {
+  const [vendor, setVendor] = useState<Vendor | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void lookupStorefrontVendor(slug)
+      .then((result) => {
+        if (!cancelled) setVendor(result);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load storefront skeleton details:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  if (!vendor) {
+    return (
+      <div
+        className="grid min-h-screen place-items-center bg-background text-foreground"
+        role="status"
+        aria-label="Loading storefront design"
+      >
+        <span className="size-8 animate-spin rounded-full border-2 border-current border-r-transparent" />
+      </div>
+    );
+  }
+
+  const template =
+    getTemplate(previewTemplateId) ??
+    (vendor.templateId ? getTemplate(vendor.templateId) : undefined) ??
+    defaultTemplateFor(vendor);
+
+  return <StorefrontSkeleton vendor={vendor} template={template} />;
 }
 
 function getUnavailableVendor(slug: string): Vendor {
@@ -160,19 +170,54 @@ export const Route = createFileRoute("/store/$slug")({
     };
   },
   component: StorePage,
-  pendingComponent: StoreSkeleton,
+  pendingComponent: StorePendingSkeleton,
 });
+
+function StorePendingSkeleton() {
+  const { slug } = Route.useParams();
+  const { t: previewTemplateId } = Route.useSearch();
+  return <StoreSkeleton slug={slug} previewTemplateId={previewTemplateId} />;
+}
 
 function StorePage() {
   const { vendor: baseFromLoader, status } = Route.useLoaderData();
   const { slug } = Route.useParams();
   const { t: previewId } = Route.useSearch();
   const router = useRouter();
+  const [clientLookup, setClientLookup] = useState<{
+    vendor: Vendor | null;
+    status: "ready" | "not_found" | "service_error";
+  } | null>(null);
 
-  const storeBase = baseFromLoader;
+  useEffect(() => {
+    if (baseFromLoader || clientLookup) return;
+
+    let cancelled = false;
+    void lookupStorefrontVendor(slug)
+      .then((vendor) => {
+        if (!cancelled) {
+          setClientLookup({ vendor, status: vendor ? "ready" : "not_found" });
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("Could not verify storefront from the browser:", error);
+        if (!cancelled) setClientLookup({ vendor: null, status: "service_error" });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [baseFromLoader, clientLookup, slug]);
+
+  const storeBase = baseFromLoader ?? clientLookup?.vendor ?? null;
+  const resolvedStatus = baseFromLoader ? status : (clientLookup?.status ?? "loading");
+
+  if (resolvedStatus === "loading") {
+    return <StoreSkeleton slug={slug} previewTemplateId={previewId} />;
+  }
 
   // Temporary backend/API failure → retry experience (never demo data).
-  if (status === "service_error") {
+  if (resolvedStatus === "service_error") {
     return (
       <div className="min-h-screen" style={{ background: "#ffffff", color: "#111827" }}>
         <StoreTopBar vendor={getUnavailableVendor(slug)} mode="standard" />
