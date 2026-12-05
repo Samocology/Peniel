@@ -379,7 +379,7 @@ function ProductPage() {
         </div>
 
         <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(420px,.92fr)] lg:gap-14 xl:gap-20">
-          <div className="min-w-0 lg:sticky lg:top-6">
+          <div className="min-w-0">
             <div
               className="overflow-hidden border"
               style={{
@@ -446,7 +446,14 @@ function ProductPage() {
             </div>
           </div>
 
-          <section className="min-w-0">
+          <section
+            className="min-w-0 lg:sticky lg:top-24 lg:border lg:p-8 xl:p-10"
+            style={{
+              borderColor: t.line,
+              borderRadius: `calc(${t.radius} + 8px)`,
+              background: t.soft,
+            }}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold tracking-[0.18em] uppercase opacity-55">
                 {product.group || vendor.categoryLabel}
@@ -469,10 +476,12 @@ function ProductPage() {
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Star className="size-4" style={{ color: t.accent, fill: t.accent }} />
-                {ratingAverage.toFixed(1)}
+                {ratingCount > 0 ? ratingAverage.toFixed(1) : "New"}
               </span>
               <span className="opacity-55">
-                {ratingCount} {ratingCount === 1 ? "review" : "reviews"}
+                {ratingCount > 0
+                  ? `${ratingCount} ${ratingCount === 1 ? "review" : "reviews"}`
+                  : "Be the first to review"}
               </span>
               <span className="opacity-35">•</span>
               <a
@@ -577,7 +586,7 @@ function ProductPage() {
                   style={{
                     borderColor: t.line,
                     borderRadius: t.radius,
-                    background: t.soft,
+                    background: t.bg,
                     color: t.ink,
                   }}
                 />
