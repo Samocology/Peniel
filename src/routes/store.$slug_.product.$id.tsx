@@ -149,10 +149,11 @@ function ProductPage() {
     let active = true;
     let requestId = 0;
     setReviewsLoading(true);
+    const vendorId = vendor.id;
     const refreshReviews = () => {
       const currentRequestId = ++requestId;
       void reviewsApi
-        .vendor(vendor.id)
+        .vendor(vendorId)
         .then((result) => {
           if (active && currentRequestId === requestId && result.ok) {
             setLiveReviews(result.data.filter((review) => review.moderation_status === "published"));

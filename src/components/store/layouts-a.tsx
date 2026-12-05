@@ -690,7 +690,6 @@ export function EditorialStore({ vendor }: { vendor: Vendor }) {
                               vendor={vendor}
                               seed={i}
                               className="h-40 w-full transition-transform duration-700 group-hover:scale-105 sm:h-28"
-                              style={{ borderRadius: t.radius }}
                             />
                             {p.tag && (
                               <span
@@ -965,37 +964,29 @@ export function GalleryStore({ vendor }: { vendor: Vendor }) {
             </h2>
           </div>
           <span className="hidden text-[11px] tracking-[0.18em] uppercase opacity-45 sm:inline">
-            {vendor.products.length} pieces
+            {vendor.products.length} {vendor.products.length === 1 ? "piece" : "pieces"}
           </span>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3 md:gap-6">
+        <div className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
           {filteredProducts.map((p, i) => {
-            const tall = i % 3 === 0;
-            const wide = i % 7 === 3;
             return (
               <ItemLink
                 key={p.id}
                 vendor={vendor}
                 product={p}
-                className={
-                  "group relative block " +
-                  (tall ? "md:row-span-2 " : "") +
-                  (wide ? "sm:col-span-2 md:col-span-1 " : "")
-                }
+                className="group relative block"
               >
                 <div
-                  className="relative overflow-hidden"
+                  className="relative aspect-[4/5] overflow-hidden"
                   style={{ borderRadius: t.radius }}
                 >
                   <ItemArt
                     vendor={vendor}
                     seed={i}
-                    className={
-                      "w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.04] " +
-                      (tall ? "h-[480px]" : wide ? "h-72" : "h-72 sm:h-80")
-                    }
+                    className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
                     label={p.name}
+                    image={p.images?.[0]}
                   />
 
                   {/* quick add — revealed on hover */}
