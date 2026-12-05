@@ -909,6 +909,76 @@ function ProductCard({
   );
 }
 
+/* ───────────────── SPOTLIGHT ───────────────── */
+
+/** A lone product gets a full-width feature instead of one small card stranded on a wide grid. */
+function SpotlightProduct({ vendor: v, product: p }: { vendor: Vendor; product: Product }) {
+  const th = v.theme;
+  const action = CARD_ACTION[cardKind(v)];
+
+  return (
+    <ItemLink
+      vendor={v}
+      product={p}
+      className="group grid overflow-hidden rounded-3xl border transition-all duration-500 hover:shadow-2xl md:grid-cols-[1.2fr_1fr]"
+      style={{ borderColor: th.line, background: th.bg }}
+    >
+      <div className="store-product-media relative overflow-hidden">
+        <ItemArt
+          vendor={v}
+          seed={0}
+          label={p.name}
+          image={p.images?.[0]}
+          className="aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-[1.03] md:aspect-auto md:h-full md:min-h-[460px]"
+        />
+        {p.tag && (
+          <span
+            className="absolute left-4 top-4 rounded-full px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider"
+            style={{ background: th.bg, color: th.ink, border: `1px solid ${th.line}` }}
+          >
+            {p.tag}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-col justify-between gap-10 p-6 sm:p-10 lg:p-14">
+        <div>
+          {p.group && <Eyebrow color={th.accent}>{p.group}</Eyebrow>}
+          <h3
+            className="mt-4 text-3xl font-semibold leading-[1.1] tracking-[-0.03em] lg:text-5xl"
+            style={{ fontFamily: th.heading }}
+          >
+            {p.name}
+          </h3>
+          {p.desc && <p className="mt-5 max-w-md text-sm leading-7 opacity-65 lg:text-base">{p.desc}</p>}
+          {p.meta && (
+            <p className="mt-6 inline-flex items-center gap-2 text-xs opacity-55">
+              <Clock className="size-3.5" />
+              {p.meta}
+            </p>
+          )}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center justify-between gap-6 border-t pt-7"
+          style={{ borderColor: th.line }}
+        >
+          <p className="text-2xl font-bold tabular-nums lg:text-3xl" style={{ color: th.accent }}>
+            {naira(p.price)}
+          </p>
+          <span
+            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-transform duration-300 group-hover:translate-x-1"
+            style={{ background: th.accent, color: th.accentInk }}
+          >
+            {action}
+            <ArrowUpRight className="size-4" />
+          </span>
+        </div>
+      </div>
+    </ItemLink>
+  );
+}
+
 /* ───────────────── CATALOGUE ───────────────── */
 
 function CatalogBlock({ vendor: v, tpl }: P) {
@@ -936,6 +1006,11 @@ function CatalogBlock({ vendor: v, tpl }: P) {
         </p>
       </div>
     );
+  }
+
+  const [onlyItem] = items;
+  if (items.length === 1 && onlyItem && tpl.catalog !== "list") {
+    return <SpotlightProduct vendor={v} product={onlyItem} />;
   }
 
   switch (tpl.catalog) {
