@@ -1344,7 +1344,7 @@ function TrustSection({ vendor: v }: { vendor: Vendor }) {
     {
       icon: PackageCheck,
       title: "Delivery & fulfilment",
-      detail: v.delivery.split(".")[0],
+      detail: v.delivery?.split(".")[0] || "Ask the store about delivery",
     },
     {
       icon: Star,
@@ -1356,7 +1356,7 @@ function TrustSection({ vendor: v }: { vendor: Vendor }) {
     {
       icon: Clock,
       title: "Opening hours",
-      detail: v.hours,
+      detail: v.hours || "Ask the store for opening times",
     },
   ];
 
