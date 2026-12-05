@@ -700,6 +700,28 @@ function HeroBlock({ vendor: v, tpl }: P) {
 
 /* ───────────────── PRODUCT CARDS ───────────────── */
 
+type CardKind = "editorial" | "menu" | "spec" | "stay" | "treatment" | "standard";
+
+/** Each business category gets its own card language, so a fashion lookbook never reads like a restaurant menu. */
+function cardKind(v: Vendor): CardKind {
+  const type = category(v);
+  if (type === "fashion") return "editorial";
+  if (type === "food" || type === "nightlife") return "menu";
+  if (type === "electronics") return "spec";
+  if (type === "hospitality") return "stay";
+  if (type === "beauty") return "treatment";
+  return "standard";
+}
+
+const CARD_ACTION: Record<CardKind, string> = {
+  editorial: "Shop",
+  menu: "View item",
+  spec: "View details",
+  stay: "View room",
+  treatment: "View",
+  standard: "View item",
+};
+
 function ProductCard({
   vendor: v,
   product: p,
@@ -714,26 +736,54 @@ function ProductCard({
   tpl?: StoreTemplate;
 }) {
   const th = v.theme;
-  const fashion = category(v) === "fashion";
-  const electronics = category(v) === "electronics";
+  const kind = cardKind(v);
+  const editorial = kind === "editorial";
+  const spec = kind === "spec";
+  const stay = kind === "stay";
+  const treatment = kind === "treatment";
 
   const isCinematic = tpl?.id === "cinematic";
   const isGardenFresh = tpl?.id === "garden-fresh";
   const isBurgerBarn = tpl?.id === "burger-barn";
 
+  const templateShape = isCinematic
+    ? "rounded-[1.75rem] border"
+    : isGardenFresh
+      ? "rounded-[1.4rem] border"
+      : isBurgerBarn
+        ? "rounded-xl border-2"
+        : null;
+  const shape =
+    templateShape ??
+    (editorial
+      ? "rounded-none"
+      : spec
+        ? "rounded-md border"
+        : treatment
+          ? "rounded-[1.5rem] border"
+          : "rounded-2xl border");
+
   const cardClass = [
-    "store-product-card group block overflow-hidden border transition-all duration-300",
+    "store-product-card group block overflow-hidden transition-all duration-300",
+    shape,
     isCinematic
-      ? "rounded-[1.75rem]"
-      : isGardenFresh
-        ? "rounded-[1.4rem]"
-        : isBurgerBarn
-          ? "rounded-xl border-2"
-          : "rounded-2xl",
-    isCinematic ? "hover:-translate-y-2 hover:shadow-2xl" : "hover:-translate-y-1 hover:shadow-xl",
+      ? "hover:-translate-y-2 hover:shadow-2xl"
+      : editorial
+        ? ""
+        : "hover:-translate-y-1 hover:shadow-xl",
   ].join(" ");
 
-  const mediaAspect = tall || fashion ? "aspect-[3/4]" : "aspect-[4/3]";
+  const mediaAspect = editorial
+    ? "aspect-[4/5]"
+    : spec
+      ? "aspect-square"
+      : stay
+        ? "aspect-[16/10]"
+        : treatment
+          ? "aspect-[5/4]"
+          : tall
+            ? "aspect-[3/4]"
+            : "aspect-[4/3]";
 
   return (
     <ItemLink
@@ -741,8 +791,8 @@ function ProductCard({
       product={p}
       className={cardClass}
       style={{
-        borderColor: th.line,
-        background: th.bg,
+        borderColor: editorial ? "transparent" : th.line,
+        background: editorial ? "transparent" : th.bg,
       }}
     >
       <div className="store-product-media relative overflow-hidden">
@@ -751,10 +801,7 @@ function ProductCard({
           seed={index}
           label={p.name}
           image={p.images?.[0]}
-          className={[
-            mediaAspect,
-            "w-full transition-transform duration-700 group-hover:scale-[1.04]",
-          ].join(" ")}
+          className={[mediaAspect, "w-full transition-transform duration-700 group-hover:scale-[1.04]"].join(" ")}
         />
 
         {p.tag && (
@@ -770,9 +817,9 @@ function ProductCard({
           </span>
         )}
 
-        {electronics && p.group && (
+        {spec && p.group && (
           <span
-            className="absolute bottom-3 left-3 rounded-full border px-2.5 py-1 text-[9px] font-semibold backdrop-blur-md"
+            className="absolute bottom-3 left-3 rounded-sm border px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider backdrop-blur-md"
             style={{
               background: th.bg,
               color: th.ink,
@@ -783,32 +830,78 @@ function ProductCard({
           </span>
         )}
 
-        <span
-          className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full shadow-lg transition-all duration-300 group-hover:scale-110"
-          style={{
-            background: th.accent,
-            color: th.accentInk,
-          }}
-        >
-          <ArrowUpRight className="size-4" />
-        </span>
+        {!editorial && (
+          <span
+            className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full shadow-lg transition-all duration-300 group-hover:scale-110"
+            style={{
+              background: th.accent,
+              color: th.accentInk,
+            }}
+          >
+            <ArrowUpRight className="size-4" />
+          </span>
+        )}
       </div>
 
-      <div className="store-product-copy p-3 sm:p-4 lg:p-5 min-h-[120px] flex flex-col justify-between">
+      <div
+        className={[
+          "store-product-copy flex min-h-[120px] flex-col justify-between",
+          editorial ? "pb-1 pt-4" : "p-3 sm:p-4 lg:p-5",
+        ].join(" ")}
+      >
         <div>
-          <p className="truncate text-sm font-semibold tracking-tight sm:text-base lg:text-[15px]">{p.name}</p>
+          {(editorial || stay) && p.group && (
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] opacity-45">{p.group}</p>
+          )}
 
-          {p.desc && !fashion && (
-            <p className="mt-1.5 line-clamp-2 text-xs leading-5 opacity-50 sm:line-clamp-3">{p.desc}</p>
+          <p
+            className={[
+              "truncate tracking-tight",
+              editorial
+                ? "mt-1.5 text-base font-medium sm:text-lg"
+                : "text-sm font-semibold sm:text-base lg:text-[15px]",
+            ].join(" ")}
+            style={editorial ? { fontFamily: th.heading } : undefined}
+          >
+            {p.name}
+          </p>
+
+          {p.desc && !editorial && (
+            <p
+              className={[
+                "mt-1.5 text-xs leading-5 opacity-50",
+                spec ? "line-clamp-2 font-mono" : "line-clamp-2 sm:line-clamp-3",
+              ].join(" ")}
+            >
+              {p.desc}
+            </p>
+          )}
+
+          {treatment && p.meta && (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] opacity-55">
+              <Clock className="size-3" />
+              {p.meta}
+            </p>
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: th.line }}>
-          <p className="text-sm font-bold tabular-nums sm:text-base" style={{ color: th.accent }}>
+        <div
+          className={["mt-3 flex items-center justify-between gap-2 pt-2", editorial ? "" : "border-t"].join(" ")}
+          style={editorial ? undefined : { borderColor: th.line }}
+        >
+          <p
+            className="text-sm font-bold tabular-nums sm:text-base"
+            style={{ color: editorial ? th.ink : th.accent }}
+          >
             {naira(p.price)}
           </p>
-          <span className="text-[9px] font-medium uppercase tracking-wider opacity-40 sm:text-[10px]">
-            View item
+          <span
+            className={[
+              "text-[9px] font-medium uppercase tracking-wider opacity-40 sm:text-[10px]",
+              editorial ? "underline underline-offset-4 opacity-70" : "",
+            ].join(" ")}
+          >
+            {CARD_ACTION[kind]}
           </span>
         </div>
       </div>
