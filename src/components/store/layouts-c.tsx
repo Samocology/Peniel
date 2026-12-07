@@ -26,9 +26,8 @@ const category = (v: Vendor) => {
   const value = `${v.categorySlug} ${v.categoryLabel} ${v.name}`.toLowerCase();
   if (/event|concert|ticket|festival|party/.test(value)) return "events";
   if (/gift|florist|flower|bouquet/.test(value)) return "gifts";
-  if (/home.?service|cleaning|plumbing|repair|maintenance/.test(value))
-    return "services";
-  if (/\bbar\b|\blounge\b|night.?club|\bpub\b/.test(value)) return "nightlife";
+  if (/home.?service|cleaning|plumbing|repair|maintenance/.test(value)) return "services";
+  if (/bar|lounge|night.?club|pub/.test(value)) return "nightlife";
   if (/grocery|market|supermarket/.test(value)) return "food";
 
   const byType: Partial<Record<Vendor["type"], string>> = {
@@ -41,13 +40,11 @@ const category = (v: Vendor) => {
     electronics: "electronics",
   };
   if (byType[v.type]) return byType[v.type];
-  if (/fashion|couture|cloth|apparel|boutique|wear|tailor/.test(value))
-    return "fashion";
+  if (/fashion|couture|cloth|apparel|boutique|wear|tailor/.test(value)) return "fashion";
   if (/beauty|salon|spa|makeup|nail|hair/.test(value)) return "beauty";
   if (/hotel|hospitality|resort|guest house/.test(value)) return "hospitality";
   if (/restaurant|food|kitchen|bakery|cafe|catering/.test(value)) return "food";
-  if (/electronics|gadget|technology|tech hub|device/.test(value))
-    return "electronics";
+  if (/electronics|gadget|technology|tech hub|device/.test(value)) return "electronics";
   return "general";
 };
 
@@ -65,10 +62,7 @@ const cta = (v: Vendor) => {
 
 function Eyebrow({ children, color }: { children: ReactNode; color: string }) {
   return (
-    <p
-      className="text-[10px] font-bold uppercase tracking-[0.2em]"
-      style={{ color }}
-    >
+    <p className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color }}>
       {children}
     </p>
   );
@@ -143,18 +137,14 @@ function StoreMeta({ vendor }: { vendor: Vendor }) {
 
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-3 text-xs">
-      {vendor.location && (
-        <span className="inline-flex items-center gap-2 opacity-65">
-          <MapPin className="size-3.5" style={{ color: th.accent }} />
-          {vendor.location}
-        </span>
-      )}
-      {vendor.hours && (
-        <span className="inline-flex items-center gap-2 opacity-65">
-          <Clock className="size-3.5" style={{ color: th.accent }} />
-          {vendor.hours}
-        </span>
-      )}
+      <span className="inline-flex items-center gap-2 opacity-65">
+        <MapPin className="size-3.5" style={{ color: th.accent }} />
+        {vendor.location}
+      </span>
+      <span className="inline-flex items-center gap-2 opacity-65">
+        <Clock className="size-3.5" style={{ color: th.accent }} />
+        {vendor.hours}
+      </span>
     </div>
   );
 }
@@ -163,16 +153,9 @@ function HeroProof({ vendor }: { vendor: Vendor }) {
   const th = vendor.theme;
   const rating = Number(vendor.rating);
   const reviewCount = Number(vendor.reviews);
-  const hasReviews =
-    Number.isFinite(rating) &&
-    rating > 0 &&
-    Number.isFinite(reviewCount) &&
-    reviewCount > 0;
+  const hasReviews = Number.isFinite(rating) && rating > 0 && Number.isFinite(reviewCount) && reviewCount > 0;
   const orderLabel = String(vendor.orders ?? "").trim();
-  const hasOrders =
-    Boolean(orderLabel) &&
-    !/^new on peniel$/i.test(orderLabel) &&
-    !/^0(?:\s|$)/.test(orderLabel);
+  const hasOrders = Boolean(orderLabel) && !/^new on peniel$/i.test(orderLabel) && !/^0(?:\s|$)/.test(orderLabel);
 
   return (
     <div className="flex flex-wrap items-center gap-2.5">
@@ -180,19 +163,11 @@ function HeroProof({ vendor }: { vendor: Vendor }) {
         className="inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs"
         style={{ borderColor: th.line, background: `${th.soft}cc` }}
       >
-        <Star
-          className="size-3.5 shrink-0"
-          fill={hasReviews ? th.accent : "none"}
-          stroke={th.accent}
-        />
+        <Star className="size-3.5 shrink-0" fill={hasReviews ? th.accent : "none"} stroke={th.accent} />
         {hasReviews ? (
           <>
-            <span className="font-semibold tabular-nums">
-              {rating.toFixed(1)}
-            </span>
-            <span className="opacity-65">
-              {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
-            </span>
+            <span className="font-semibold tabular-nums">{rating.toFixed(1)}</span>
+            <span className="opacity-65">{reviewCount} {reviewCount === 1 ? "review" : "reviews"}</span>
           </>
         ) : (
           <>
@@ -206,10 +181,7 @@ function HeroProof({ vendor }: { vendor: Vendor }) {
           className="inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium"
           style={{ borderColor: th.line, background: `${th.soft}cc` }}
         >
-          <PackageCheck
-            className="size-3.5 shrink-0"
-            style={{ color: th.accent }}
-          />
+          <PackageCheck className="size-3.5 shrink-0" style={{ color: th.accent }} />
           {orderLabel}
         </span>
       )}
@@ -223,11 +195,7 @@ function HeroVerified({ vendor }: { vendor: Vendor }) {
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-semibold"
-      style={{
-        borderColor: `${th.accent}55`,
-        background: `${th.accent}12`,
-        color: th.accent,
-      }}
+      style={{ borderColor: `${th.accent}55`, background: `${th.accent}12`, color: th.accent }}
     >
       <ShieldCheck className="size-3.5" />
       Verified business
@@ -280,10 +248,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
     case "centered": {
       return (
         <section className="store-hero store-hero-centered mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 lg:py-32">
-          <div
-            className="mx-auto mb-8 grid size-14 place-items-center rounded-2xl"
-            style={{ background: th.accent, color: th.accentInk }}
-          >
+          <div className="mx-auto mb-8 grid size-14 place-items-center rounded-2xl" style={{ background: th.accent, color: th.accentInk }}>
             {v.logo ? (
               <img src={v.logo} alt="" className="h-10 w-auto object-contain" />
             ) : (
@@ -293,11 +258,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
 
           <Eyebrow color={th.accent}>{v.categoryLabel}</Eyebrow>
 
-          <Heading
-            vendor={v}
-            tpl={tpl}
-            className="mx-auto mt-6 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-5xl lg:text-6xl"
-          >
+          <Heading vendor={v} tpl={tpl} className="mx-auto mt-6 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
             {v.name}
           </Heading>
 
@@ -313,19 +274,11 @@ function HeroBlock({ vendor: v, tpl }: P) {
                 className="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-sm"
                 style={{ borderColor: th.line, background: `${th.soft}cc` }}
               >
-                <Star
-                  className="size-4 shrink-0"
-                  fill={hasReviews ? th.accent : "none"}
-                  stroke={th.accent}
-                />
+                <Star className="size-4 shrink-0" fill={hasReviews ? th.accent : "none"} stroke={th.accent} />
                 {hasReviews ? (
                   <>
-                    <span className="font-semibold tabular-nums">
-                      {rating.toFixed(1)}
-                    </span>
-                    <span className="opacity-60">
-                      {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
-                    </span>
+                    <span className="font-semibold tabular-nums">{rating.toFixed(1)}</span>
+                    <span className="opacity-60">{reviewCount} {reviewCount === 1 ? "review" : "reviews"}</span>
                   </>
                 ) : (
                   <>
@@ -334,7 +287,9 @@ function HeroBlock({ vendor: v, tpl }: P) {
                   </>
                 )}
               </div>
-              {v.verified && <HeroVerified vendor={v} />}
+              {v.verified && (
+                <HeroVerified vendor={v} />
+              )}
             </div>
             <Button vendor={v}>{cta(v)}</Button>
           </div>
@@ -371,25 +326,16 @@ function HeroBlock({ vendor: v, tpl }: P) {
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase backdrop-blur-sm"
-                  style={{
-                    borderColor: `${th.accent}35`,
-                    background: `${th.bg}80`,
-                    color: th.ink,
-                  }}
+                  style={{ borderColor: `${th.accent}35`, background: `${th.bg}80`, color: th.ink }}
                 >
-                  <span
-                    className="size-1.5 rounded-full"
-                    style={{ background: th.accent }}
-                  />
+                  <span className="size-1.5 rounded-full" style={{ background: th.accent }} />
                   {v.categoryLabel}
                 </span>
                 {hasReviews && (
                   <span className="inline-flex items-center gap-1.5 text-sm opacity-85">
                     <Star className="size-4 fill-amber-300 text-amber-300" />
                     <strong>{rating.toFixed(1)}</strong>
-                    <span className="opacity-70">
-                      {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
-                    </span>
+                    <span className="opacity-70">{reviewCount} {reviewCount === 1 ? "review" : "reviews"}</span>
                   </span>
                 )}
               </div>
@@ -419,10 +365,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
                 <HeroProof vendor={v} />
               </div>
 
-              <div
-                className="mt-8 flex flex-wrap items-center gap-5 border-t pt-6"
-                style={{ borderColor: `${th.line}40` }}
-              >
+              <div className="mt-8 flex flex-wrap items-center gap-5 border-t pt-6" style={{ borderColor: `${th.line}40` }}>
                 <HeroVerified vendor={v} />
                 {v.location && (
                   <span className="inline-flex items-center gap-1.5 text-sm opacity-70">
@@ -442,9 +385,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
 
           <div
             className="absolute bottom-0 left-0 right-0 h-20"
-            style={{
-              background: `linear-gradient(to top, ${th.bg}, transparent)`,
-            }}
+            style={{ background: `linear-gradient(to top, ${th.bg}, transparent)` }}
           />
         </section>
       );
@@ -505,10 +446,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
                     background: `linear-gradient(to right, ${th.soft} 0%, transparent 35%)`,
                   }}
                 />
-                <div
-                  className="absolute bottom-4 right-4 rounded-xl px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider"
-                  style={{ background: th.accent, color: th.accentInk }}
-                >
+                <div className="absolute bottom-4 right-4 rounded-xl px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ background: th.accent, color: th.accentInk }}>
                   {type === "food" ? "View menu" : "Shop now"}
                 </div>
               </div>
@@ -529,17 +467,11 @@ function HeroBlock({ vendor: v, tpl }: P) {
             <div>
               <Eyebrow color={th.accent}>{v.categoryLabel}</Eyebrow>
 
-              <Heading
-                vendor={v}
-                tpl={tpl}
-                className="mt-4 max-w-3xl text-4xl font-semibold leading-[1.06] tracking-[-0.025em] sm:text-5xl lg:text-6xl"
-              >
+              <Heading vendor={v} tpl={tpl} className="mt-4 max-w-3xl text-4xl font-semibold leading-[1.06] tracking-[-0.025em] sm:text-5xl lg:text-6xl">
                 {v.name}
               </Heading>
 
-              <p className="mt-4 max-w-xl text-sm leading-7 opacity-65 sm:text-base">
-                {v.about || v.tagline}
-              </p>
+              <p className="mt-4 max-w-xl text-sm leading-7 opacity-65 sm:text-base">{v.about || v.tagline}</p>
             </div>
 
             <div className="flex flex-col items-start gap-4 md:items-end md:w-fit">
@@ -569,11 +501,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
             <span>{v.location.split(",")[0]}</span>
           </div>
 
-          <Heading
-            vendor={v}
-            tpl={tpl}
-            className="mt-8 text-center text-4xl font-semibold leading-[1.05] tracking-[-0.02em] sm:text-5xl lg:text-7xl"
-          >
+          <Heading vendor={v} tpl={tpl} className="mt-8 text-center text-4xl font-semibold leading-[1.05] tracking-[-0.02em] sm:text-5xl lg:text-7xl">
             {v.name}
           </Heading>
 
@@ -588,10 +516,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
 
             <div className="order-3 md:order-3 flex flex-col items-start gap-4">
               {v.tagline && (
-                <p
-                  className="text-xl leading-tight"
-                  style={{ fontFamily: th.heading, fontWeight: 500 }}
-                >
+                <p className="text-xl leading-tight" style={{ fontFamily: th.heading, fontWeight: 500 }}>
                   {v.tagline}
                 </p>
               )}
@@ -621,10 +546,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
               borderColor: th.line,
             }}
           >
-            <div
-              className="whitespace-nowrap text-center text-[8px] font-semibold uppercase tracking-[0.22em]"
-              style={marqueeStyle}
-            >
+            <div className="whitespace-nowrap text-center text-[8px] font-semibold uppercase tracking-[0.22em]" style={marqueeStyle}>
               {Array.from({ length: 4 }).map((_, i) => (
                 <span key={i} className="mx-6" style={{ color: th.accent }}>
                   {v.tagline} <span>◆</span> {v.categoryLabel} <span>◆</span>
@@ -637,11 +559,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
             <div>
               <Eyebrow color={th.accent}>{v.categoryLabel}</Eyebrow>
 
-              <Heading
-                vendor={v}
-                tpl={tpl}
-                className="mt-4 text-4xl font-semibold leading-[1.06] tracking-[-0.025em] sm:text-5xl lg:text-6xl"
-              >
+              <Heading vendor={v} tpl={tpl} className="mt-4 text-4xl font-semibold leading-[1.06] tracking-[-0.025em] sm:text-5xl lg:text-6xl">
                 {v.name}
               </Heading>
 
@@ -663,16 +581,12 @@ function HeroBlock({ vendor: v, tpl }: P) {
             </div>
           </section>
 
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `
+          <style dangerouslySetInnerHTML={{ __html: `
             @keyframes marquee {
               0% { transform: translateX(0); }
               100% { transform: translateX(-50%); }
             }
-          `,
-            }}
-          />
+          ` }} />
         </>
       );
     }
@@ -687,10 +601,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
               className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
               style={{ background: `${th.accent}12`, color: th.accent }}
             >
-              <span
-                className="size-1.5 rounded-full"
-                style={{ background: th.accent }}
-              />
+              <span className="size-1.5 rounded-full" style={{ background: th.accent }} />
               {v.categoryLabel}
             </div>
 
@@ -708,9 +619,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
               </p>
             )}
 
-            <div className="mt-5">
-              <StoreMeta vendor={v} />
-            </div>
+            <div className="mt-5"><StoreMeta vendor={v} /></div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <HeroProof vendor={v} />
@@ -724,44 +633,24 @@ function HeroBlock({ vendor: v, tpl }: P) {
               </Button>
             </div>
 
-            <div
-              className="mt-8 flex flex-wrap items-center gap-5 border-t pt-5"
-              style={{ borderColor: `${th.line}40` }}
-            >
+            <div className="mt-8 flex flex-wrap items-center gap-5 border-t pt-5" style={{ borderColor: `${th.line}40` }}>
               {hasReviews ? (
                 <>
                   <div className="flex items-center gap-2">
-                    <p className="text-[9px] font-semibold uppercase tracking-widest opacity-50">
-                      Customer rating
-                    </p>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {rating.toFixed(1)}
-                      <span className="ml-1 text-xs opacity-45">/ 5.0</span>
-                    </p>
+                    <p className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Customer rating</p>
+                    <p className="text-2xl font-semibold tabular-nums">{rating.toFixed(1)}<span className="ml-1 text-xs opacity-45">/ 5.0</span></p>
                   </div>
                   <div className="flex gap-0.5">
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <Star
-                        key={n}
-                        className="size-3.5"
-                        fill={
-                          n <= Math.round(rating) ? th.accent : "transparent"
-                        }
-                        stroke={th.accent}
-                      />
+                      <Star key={n} className="size-3.5" fill={n <= Math.round(rating) ? th.accent : "transparent"} stroke={th.accent} />
                     ))}
                   </div>
-                  <p className="text-[10px] opacity-50">
-                    Based on {reviewCount}{" "}
-                    {reviewCount === 1 ? "review" : "reviews"}
-                  </p>
+                  <p className="text-[10px] opacity-50">Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</p>
                 </>
               ) : (
                 <>
                   <p className="text-sm font-medium">New on Peniel</p>
-                  <p className="text-[10px] opacity-60">
-                    Be the first to leave a review
-                  </p>
+                  <p className="text-[10px] opacity-60">Be the first to leave a review</p>
                 </>
               )}
             </div>
@@ -773,12 +662,7 @@ function HeroBlock({ vendor: v, tpl }: P) {
               style={{ background: th.soft }}
             >
               <div className="aspect-[4/5] sm:aspect-[3/4]">{heroImage}</div>
-              <div
-                className="absolute inset-0"
-                style={{
-                  background: `linear-gradient(to top, ${th.bg}35, transparent 45%)`,
-                }}
-              />
+              <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${th.bg}35, transparent 45%)` }} />
             </div>
 
             <div
@@ -789,38 +673,21 @@ function HeroBlock({ vendor: v, tpl }: P) {
                 <>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[9px] font-semibold uppercase tracking-widest opacity-50">
-                        Customer rating
-                      </p>
-                      <p className="mt-1 text-2xl font-semibold tabular-nums">
-                        {rating.toFixed(1)}
-                        <span className="ml-1 text-xs opacity-45">/ 5.0</span>
-                      </p>
+                      <p className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Customer rating</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">{rating.toFixed(1)}<span className="ml-1 text-xs opacity-45">/ 5.0</span></p>
                     </div>
                     <div className="flex gap-0.5">
                       {[1, 2, 3, 4, 5].map((n) => (
-                        <Star
-                          key={n}
-                          className="size-3"
-                          fill={
-                            n <= Math.round(rating) ? th.accent : "transparent"
-                          }
-                          stroke={th.accent}
-                        />
+                        <Star key={n} className="size-3" fill={n <= Math.round(rating) ? th.accent : "transparent"} stroke={th.accent} />
                       ))}
                     </div>
                   </div>
-                  <p className="mt-2 text-[10px] opacity-50">
-                    Based on {reviewCount}{" "}
-                    {reviewCount === 1 ? "review" : "reviews"}
-                  </p>
+                  <p className="mt-2 text-[10px] opacity-50">Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</p>
                 </>
               ) : (
                 <>
                   <p className="text-sm font-medium">New on Peniel</p>
-                  <p className="mt-1 text-[10px] opacity-60">
-                    Be the first to leave a review
-                  </p>
+                  <p className="mt-1 text-[10px] opacity-60">Be the first to leave a review</p>
                 </>
               )}
             </div>
@@ -847,12 +714,8 @@ function ProductCard({
   tpl?: StoreTemplate;
 }) {
   const th = v.theme;
-  const type = category(v);
-  const fashion = type === "fashion";
-  const electronics = type === "electronics";
-  const hospitality = type === "hospitality";
-  const food = type === "food" || type === "nightlife";
-  const service = type === "beauty" || type === "services";
+  const fashion = category(v) === "fashion";
+  const electronics = category(v) === "electronics";
 
   const isCinematic = tpl?.id === "cinematic";
   const isGardenFresh = tpl?.id === "garden-fresh";
@@ -867,26 +730,10 @@ function ProductCard({
         : isBurgerBarn
           ? "rounded-xl border-2"
           : "rounded-2xl",
-    isCinematic
-      ? "hover:-translate-y-2 hover:shadow-2xl"
-      : "hover:-translate-y-1 hover:shadow-xl",
+    isCinematic ? "hover:-translate-y-2 hover:shadow-2xl" : "hover:-translate-y-1 hover:shadow-xl",
   ].join(" ");
 
-  // The media ratio follows the product category instead of forcing every
-  // business into the same generic marketplace card.
-  const mediaAspect = fashion
-    ? "aspect-[3/4]"
-    : hospitality
-      ? "aspect-[16/10]"
-      : service
-        ? "aspect-[4/5]"
-        : electronics
-          ? "aspect-[4/3]"
-          : food
-            ? "aspect-[5/4]"
-            : tall
-              ? "aspect-[3/4]"
-              : "aspect-[4/3]";
+  const mediaAspect = tall || fashion ? "aspect-[3/4]" : "aspect-[4/3]";
 
   return (
     <ItemLink
@@ -949,35 +796,15 @@ function ProductCard({
 
       <div className="store-product-copy p-3 sm:p-4 lg:p-5 min-h-[120px] flex flex-col justify-between">
         <div>
-          <p className="truncate text-sm font-semibold tracking-tight sm:text-base lg:text-[15px]">
-            {p.name}
-          </p>
+          <p className="truncate text-sm font-semibold tracking-tight sm:text-base lg:text-[15px]">{p.name}</p>
 
           {p.desc && !fashion && (
-            <p className="mt-1.5 line-clamp-2 text-xs leading-5 opacity-60 sm:line-clamp-3">
-              {p.desc}
-            </p>
-          )}
-          {service && p.meta && (
-            <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.12em] opacity-45">
-              {p.meta}
-            </p>
-          )}
-          {hospitality && p.group && (
-            <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.12em] opacity-45">
-              {p.group}
-            </p>
+            <p className="mt-1.5 line-clamp-2 text-xs leading-5 opacity-50 sm:line-clamp-3">{p.desc}</p>
           )}
         </div>
 
-        <div
-          className="mt-3 flex items-center justify-between gap-2 pt-2 border-t"
-          style={{ borderColor: th.line }}
-        >
-          <p
-            className="text-sm font-bold tabular-nums sm:text-base"
-            style={{ color: th.accent }}
-          >
+        <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: th.line }}>
+          <p className="text-sm font-bold tabular-nums sm:text-base" style={{ color: th.accent }}>
             {naira(p.price)}
           </p>
           <span className="text-[9px] font-medium uppercase tracking-wider opacity-40 sm:text-[10px]">
@@ -995,29 +822,6 @@ function CatalogBlock({ vendor: v, tpl }: P) {
   const items = v.products;
   const th = v.theme;
   const type = category(v);
-  // Include every real product even when older vendor records have no group
-  // or contain groups that are not present in the vendor's saved group list.
-  const catalogGroupNames = Array.from(
-    new Set([
-      ...v.groups,
-      ...items
-        .map((item) => item.group)
-        .filter((group): group is string => Boolean(group)),
-    ]),
-  );
-  const catalogGroups = catalogGroupNames
-    .map((group) => ({
-      group,
-      products: items.filter((item) => item.group === group),
-    }))
-    .filter((entry) => entry.products.length > 0);
-  const ungroupedItems = items.filter((item) => !item.group);
-  if (ungroupedItems.length > 0) {
-    catalogGroups.push({
-      group: catalogGroupNames.length > 0 ? "More to explore" : "All items",
-      products: ungroupedItems,
-    });
-  }
 
   if (items.length === 0) {
     return (
@@ -1031,10 +835,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
         >
           <PackageCheck className="size-6" />
         </span>
-        <h3
-          className="mt-5 text-lg font-semibold"
-          style={{ fontFamily: th.heading }}
-        >
+        <h3 className="mt-5 text-lg font-semibold" style={{ fontFamily: th.heading }}>
           The collection is being prepared
         </h3>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 opacity-60">
@@ -1048,7 +849,10 @@ function CatalogBlock({ vendor: v, tpl }: P) {
     case "list":
       return (
         <div className="space-y-8 sm:space-y-12">
-          {catalogGroups.map(({ group, products: groupItems }, groupIndex) => {
+          {v.groups.map((group, groupIndex) => {
+            const groupItems = items.filter((p) => p.group === group);
+            if (!groupItems.length) return null;
+
             return (
               <div key={group}>
                 <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
@@ -1064,8 +868,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                     </h3>
                   </div>
                   <span className="text-[10px] uppercase tracking-wider opacity-45 sm:pb-1">
-                    {groupItems.length}{" "}
-                    {groupItems.length === 1 ? "item" : "items"}
+                    {groupItems.length} {groupItems.length === 1 ? "item" : "items"}
                   </span>
                 </div>
 
@@ -1084,8 +887,8 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                       }}
                     >
                       <div
-                        className="relative w-[clamp(7.5rem,22vw,14rem)] shrink-0 overflow-hidden bg-muted transition-transform duration-500 group-hover:scale-[1.02]"
-                        style={{ minHeight: "140px" }}
+                        className="relative shrink-0 overflow-hidden bg-muted transition-transform duration-500 group-hover:scale-[1.02]"
+                        style={{ width: "100%", minHeight: "120px" }}
                       >
                         <ItemArt
                           vendor={v}
@@ -1110,9 +913,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
 
                       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:px-5">
                         <div className="min-w-0 flex-1 space-y-2">
-                          <h4 className="text-base font-semibold tracking-tight sm:text-lg truncate">
-                            {p.name}
-                          </h4>
+                          <h4 className="text-base font-semibold tracking-tight sm:text-lg truncate">{p.name}</h4>
 
                           {p.desc && (
                             <p className="line-clamp-2 text-sm leading-5 opacity-60 sm:line-clamp-3">
@@ -1128,10 +929,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                               </span>
                             )}
                             {p.group && (
-                              <span
-                                className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5"
-                                style={{ borderColor: th.line }}
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5" style={{ borderColor: th.line }}>
                                 {p.group}
                               </span>
                             )}
@@ -1140,9 +938,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
 
                         <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end">
                           <div className="text-right">
-                            <p className="text-[10px] uppercase tracking-wider opacity-40 sm:hidden">
-                              Price
-                            </p>
+                            <p className="text-[10px] uppercase tracking-wider opacity-40 sm:hidden">Price</p>
                             <p
                               className="mt-0.5 text-lg font-bold tabular-nums"
                               style={{ color: th.accent }}
@@ -1174,10 +970,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
       return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*:nth-child(3n+1)]:lg:row-span-2 [&>*:nth-child(3n+2)]:lg:col-span-2 [&>*:nth-child(3n+3)]:lg:row-span-2">
           {items.map((p, i) => (
-            <div
-              key={p.id}
-              className="min-h-[220px] sm:min-h-[240px] lg:min-h-[260px]"
-            >
+            <div key={p.id} className="min-h-[220px] sm:min-h-[240px] lg:min-h-[260px]">
               <ProductCard vendor={v} product={p} index={i} tall />
             </div>
           ))}
@@ -1187,7 +980,10 @@ function CatalogBlock({ vendor: v, tpl }: P) {
     case "rail":
       return (
         <div className="space-y-10">
-          {catalogGroups.map(({ group, products: groupItems }) => {
+          {v.groups.map((group) => {
+            const groupItems = items.filter((p) => p.group === group);
+            if (!groupItems.length) return null;
+
             return (
               <div key={group}>
                 <div className="mb-4 flex items-baseline justify-between">
@@ -1227,7 +1023,10 @@ function CatalogBlock({ vendor: v, tpl }: P) {
             borderColor: th.line,
           }}
         >
-          {catalogGroups.map(({ group, products: groupItems }) => {
+          {v.groups.map((group) => {
+            const groupItems = items.filter((p) => p.group === group);
+            if (!groupItems.length) return null;
+
             return (
               <div key={group}>
                 <h3
@@ -1246,9 +1045,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                     >
                       <span className="font-medium truncate">{p.name}</span>
                       <span className="flex-1 border-b border-dotted opacity-30" />
-                      <span className="font-semibold tabular-nums whitespace-nowrap">
-                        {naira(p.price)}
-                      </span>
+                      <span className="font-semibold tabular-nums whitespace-nowrap">{naira(p.price)}</span>
                     </ItemLink>
                   ))}
                 </div>
@@ -1342,13 +1139,8 @@ function CatalogBlock({ vendor: v, tpl }: P) {
                 image={p.images?.[0]}
                 className="aspect-square rounded-xl"
               />
-              <p className="mt-3 truncate text-center text-sm font-medium">
-                {p.name}
-              </p>
-              <p
-                className="mt-1 text-center text-sm font-bold"
-                style={{ color: th.accent }}
-              >
+              <p className="mt-3 truncate text-center text-sm font-medium">{p.name}</p>
+              <p className="mt-1 text-center text-sm font-bold" style={{ color: th.accent }}>
                 {naira(p.price)}
               </p>
             </ItemLink>
@@ -1359,9 +1151,7 @@ function CatalogBlock({ vendor: v, tpl }: P) {
     case "cards":
     default:
       return (
-        <div
-          className={`grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-8 ${type === "fashion" || type === "beauty" ? "md:grid-cols-3 lg:grid-cols-4" : type === "electronics" || type === "hospitality" ? "md:grid-cols-2 lg:grid-cols-3" : "md:grid-cols-3 xl:grid-cols-4"}`}
-        >
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:grid-cols-4">
           {items.map((p, i) => (
             <ProductCard
               key={p.id}
@@ -1383,26 +1173,23 @@ function TrustSection({ vendor: v }: { vendor: Vendor }) {
   const th = v.theme;
 
   const items = [
-    ...(v.delivery.trim()
-      ? [
-          {
-            icon: PackageCheck,
-            title: "Delivery & fulfilment",
-            detail: v.delivery.split(".")[0] || v.delivery,
-          },
-        ]
-      : []),
+    {
+      icon: PackageCheck,
+      title: "Delivery & fulfilment",
+      detail: v.delivery.split(".")[0],
+    },
     {
       icon: Star,
       title: "Customer rating",
-      detail:
-        Number(v.reviews) > 0 && Number(v.rating) > 0
-          ? `${Number(v.rating).toFixed(1)} average · ${v.reviews} reviews`
-          : "New on Peniel · No reviews yet",
+      detail: Number(v.reviews) > 0 && Number(v.rating) > 0
+        ? `${Number(v.rating).toFixed(1)} average · ${v.reviews} reviews`
+        : "New on Peniel · No reviews yet",
     },
-    ...(v.hours.trim()
-      ? [{ icon: Clock, title: "Opening hours", detail: v.hours }]
-      : []),
+    {
+      icon: Clock,
+      title: "Opening hours",
+      detail: v.hours,
+    },
   ];
 
   return (
@@ -1436,9 +1223,7 @@ function TrustSection({ vendor: v }: { vendor: Vendor }) {
               <span className="block text-[9px] font-bold uppercase tracking-widest opacity-50">
                 {item.title}
               </span>
-              <span className="mt-1 block text-sm font-medium leading-6">
-                {item.detail}
-              </span>
+              <span className="mt-1 block text-sm font-medium leading-6">{item.detail}</span>
             </span>
           </div>
         ))}
@@ -1453,11 +1238,7 @@ function BrandStory({ vendor: v, tpl }: P) {
   const th = v.theme;
 
   return (
-    <section
-      id="about"
-      className="border-y"
-      style={{ borderColor: th.line, background: th.soft }}
-    >
+    <section id="about" className="border-y" style={{ borderColor: th.line, background: th.soft }}>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 md:grid-cols-[1fr_0.7fr] md:items-center md:gap-16">
         <div className="max-w-2xl">
           <Eyebrow color={th.accent}>The story behind the brand</Eyebrow>
@@ -1472,11 +1253,7 @@ function BrandStory({ vendor: v, tpl }: P) {
             A little about {v.name}
           </h2>
 
-          {v.about && (
-            <p className="mt-5 text-sm leading-8 opacity-65 sm:text-base">
-              {v.about}
-            </p>
-          )}
+          <p className="mt-5 text-sm leading-8 opacity-65 sm:text-base">{v.about}</p>
 
           <div className="mt-7 flex flex-wrap items-center gap-5 text-xs opacity-65">
             {v.verified && (
@@ -1649,9 +1426,7 @@ export function ComposedStore({ vendor, tpl }: P) {
               {catalogueTitle}
             </h2>
 
-            <p className="mt-4 max-w-lg text-sm leading-7 opacity-60">
-              {catalogueDescription}
-            </p>
+            <p className="mt-4 max-w-lg text-sm leading-7 opacity-60">{catalogueDescription}</p>
           </div>
 
           <span
@@ -1661,10 +1436,7 @@ export function ComposedStore({ vendor, tpl }: P) {
               background: th.soft,
             }}
           >
-            <span
-              className="size-1.5 rounded-full"
-              style={{ background: th.accent }}
-            />
+            <span className="size-1.5 rounded-full" style={{ background: th.accent }} />
             {v.products.length} {v.products.length === 1 ? "item" : "items"}
           </span>
         </div>
@@ -1692,11 +1464,7 @@ export function ComposedStore({ vendor, tpl }: P) {
               ) : (
                 <span
                   className="grid size-12 place-items-center rounded-xl text-sm font-bold"
-                  style={{
-                    background: th.accent,
-                    color: th.accentInk,
-                    fontFamily: th.heading,
-                  }}
+                  style={{ background: th.accent, color: th.accentInk, fontFamily: th.heading }}
                 >
                   {v.monogram}
                 </span>
@@ -1704,44 +1472,29 @@ export function ComposedStore({ vendor, tpl }: P) {
 
               <div>
                 <p className="text-sm font-bold">{v.name}</p>
-                <p className="mt-0.5 text-[10px] opacity-50">
-                  Official Peniel store
-                </p>
+                <p className="mt-0.5 text-[10px] opacity-50">Official Peniel store</p>
               </div>
             </div>
 
-            <p className="mt-5 max-w-sm text-xs leading-7 opacity-55">
-              {v.about}
-            </p>
+            <p className="mt-5 max-w-sm text-xs leading-7 opacity-55">{v.about}</p>
 
             <div className="mt-4">
               <StoreBadges vendor={v} />
             </div>
           </div>
 
-          {(v.location || v.hours) && (
-            <div>
-              <Eyebrow color={th.accent}>Find us</Eyebrow>
-              {v.location && (
-                <div className="mt-5 flex items-start gap-2 text-xs leading-6 opacity-65">
-                  <MapPin
-                    className="mt-1 size-4 shrink-0"
-                    style={{ color: th.accent }}
-                  />
-                  {v.location}
-                </div>
-              )}
-              {v.hours && (
-                <div className="mt-4 flex items-start gap-2 text-xs leading-6 opacity-65">
-                  <Clock
-                    className="mt-1 size-4 shrink-0"
-                    style={{ color: th.accent }}
-                  />
-                  {v.hours}
-                </div>
-              )}
+          <div>
+            <Eyebrow color={th.accent}>Find us</Eyebrow>
+            <div className="mt-5 flex items-start gap-2 text-xs leading-6 opacity-65">
+              <MapPin className="mt-1 size-4 shrink-0" style={{ color: th.accent }} />
+              {v.location}
             </div>
-          )}
+
+            <div className="mt-4 flex items-start gap-2 text-xs leading-6 opacity-65">
+              <Clock className="mt-1 size-4 shrink-0" style={{ color: th.accent }} />
+              {v.hours}
+            </div>
+          </div>
 
           <div>
             <Eyebrow color={th.accent}>Get in touch</Eyebrow>
@@ -1760,8 +1513,7 @@ export function ComposedStore({ vendor, tpl }: P) {
             </a>
 
             <p className="mt-4 text-[10px] leading-6 opacity-45">
-              Your contact details stay private on Peniel. All conversations are
-              protected.
+              Your contact details stay private on Peniel. All conversations are protected.
             </p>
           </div>
         </div>
@@ -1773,10 +1525,7 @@ export function ComposedStore({ vendor, tpl }: P) {
           <p>
             © {new Date().getFullYear()} {v.name}. All rights reserved.
           </p>
-          <a
-            href="/"
-            className="font-semibold transition-opacity hover:opacity-100"
-          >
+          <a href="/" className="font-semibold transition-opacity hover:opacity-100">
             Powered by Peniel · Payments secured by Peniel Pay
           </a>
         </div>

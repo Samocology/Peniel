@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import {
+  CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -26,13 +27,7 @@ import {
 } from "@/lib/api-client";
 import { fetchBackendVendor, mapBackendVendor } from "@/lib/backend-catalog";
 import { app, mergeVendor, useApp } from "@/lib/peniel-store";
-import {
-  ItemArt,
-  ItemLink,
-  Price,
-  StoreFooter,
-  StoreTopBar,
-} from "@/components/store/store-kit";
+import { ItemArt, ItemLink, Price, StoreFooter, StoreTopBar } from "@/components/store/store-kit";
 import { supabase } from "@/lib/supabase";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -52,11 +47,7 @@ const loadProduct = createServerFn({ method: "GET" })
         headers: { "content-type": "application/json" },
       });
       const result: unknown = response.ok ? await response.json() : null;
-      if (
-        isRecord(result) &&
-        result["ok"] === true &&
-        Array.isArray(result["data"])
-      ) {
+      if (isRecord(result) && result["ok"] === true && Array.isArray(result["data"])) {
         const vendor = mapBackendVendor(result["data"][0]);
         const product = vendor?.products.find((item) => item.id === data.id);
         if (vendor && product) return { vendor, product };
@@ -69,22 +60,16 @@ const loadProduct = createServerFn({ method: "GET" })
     const vendor = localBase
       ? mergeVendor(localBase, app.get().accounts[localBase.slug])
       : undefined;
-    const product = vendor?.products.find(
-      (item: Product) => item.id === data.id,
-    );
+    const product = vendor?.products.find((item: Product) => item.id === data.id);
     return { vendor, product };
   });
 
 export const Route = createFileRoute("/store/$slug_/product/$id")({
-  loader: ({ params }) =>
-    loadProduct({ data: { slug: params.slug, id: params.id } }),
+  loader: ({ params }) => loadProduct({ data: { slug: params.slug, id: params.id } }),
   head: ({ loaderData }) => {
     if (!loaderData?.vendor || !loaderData.product) {
       return {
-        meta: [
-          { title: "Item unavailable - Peniel" },
-          { name: "robots", content: "noindex" },
-        ],
+        meta: [{ title: "Item unavailable - Peniel" }, { name: "robots", content: "noindex" }],
       };
     }
     const { vendor, product } = loaderData;
@@ -104,8 +89,7 @@ export const Route = createFileRoute("/store/$slug_/product/$id")({
 });
 
 function ProductPage() {
-  const { vendor: initialVendor, product: initialProduct } =
-    Route.useLoaderData();
+  const { vendor: initialVendor, product: initialProduct } = Route.useLoaderData();
   const { slug, id } = Route.useParams();
   const [clientLookup, setClientLookup] = useState<{
     vendor: Vendor | null;
@@ -118,8 +102,8 @@ function ProductPage() {
   const vendor = resolvedProduct?.vendor ?? null;
   const product = resolvedProduct?.product ?? null;
   const [sel, setSel] = useState<Record<string, number>>({});
+  const [day, setDay] = useState(1);
   const [qty, setQty] = useState(1);
-  const [specialRequest, setSpecialRequest] = useState("");
   const [activeImage, setActiveImage] = useState(0);
   const [liveReviews, setLiveReviews] = useState<ReviewRecord[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
@@ -141,8 +125,7 @@ function ProductPage() {
     void fetchBackendVendor(slug)
       .then((liveVendor) => {
         if (!active) return;
-        const liveProduct =
-          liveVendor?.products.find((item) => item.id === id) ?? null;
+        const liveProduct = liveVendor?.products.find((item) => item.id === id) ?? null;
         setClientLookup({
           vendor: liveProduct ? liveVendor : null,
           product: liveProduct,
@@ -169,19 +152,14 @@ function ProductPage() {
     const refreshReviews = () => {
       const currentRequestId = ++requestId;
       void reviewsApi
-        .vendor(vendor.id!)
+        .vendor(vendor.id)
         .then((result) => {
           if (active && currentRequestId === requestId && result.ok) {
-            setLiveReviews(
-              result.data.filter(
-                (review) => review.moderation_status === "published",
-              ),
-            );
+            setLiveReviews(result.data.filter((review) => review.moderation_status === "published"));
           }
         })
         .finally(() => {
-          if (active && currentRequestId === requestId)
-            setReviewsLoading(false);
+          if (active && currentRequestId === requestId) setReviewsLoading(false);
         });
     };
     const channel = supabase
@@ -250,14 +228,11 @@ function ProductPage() {
     (vendor.fulfilment === "order"
       ? account?.profile.acceptingOrders !== false
       : account?.profile.acceptingBookings !== false);
-  const related = vendor.products
-    .filter((p: Product) => p.id !== product.id)
-    .slice(0, 4);
+  const related = vendor.products.filter((p: Product) => p.id !== product.id).slice(0, 4);
   const images = product.images?.filter(Boolean) ?? [];
   const activeProductImage = images[activeImage] ?? images[0];
   const ratingAverage = liveReviews.length
-    ? liveReviews.reduce((sum, review) => sum + review.rating, 0) /
-      liveReviews.length
+    ? liveReviews.reduce((sum, review) => sum + review.rating, 0) / liveReviews.length
     : vendor.rating;
   const ratingCount = liveReviews.length || vendor.reviews;
   const ratingDistribution = [5, 4, 3, 2, 1].map((stars) => ({
@@ -269,49 +244,66 @@ function ProductPage() {
       .filter(
         (vendorOrder) =>
           vendorOrder.vendors?.slug === vendor.slug &&
-          ["completed", "delivered", "fulfilled"].includes(
-            vendorOrder.status.toLowerCase(),
-          ),
+          ["completed", "delivered", "fulfilled"].includes(vendorOrder.status.toLowerCase()),
       )
       .filter(
         (vendorOrder) =>
-          !customerReviews.some(
-            (review) => review.vendor_order_id === vendorOrder.id,
-          ),
+          !customerReviews.some((review) => review.vendor_order_id === vendorOrder.id),
       )
       .map((vendorOrder) => ({
         id: vendorOrder.id,
-        reference:
-          order.reference || vendorOrder.orders?.reference || "Completed order",
+        reference: order.reference || vendorOrder.orders?.reference || "Completed order",
         date: order.created_at,
       })),
   );
 
-  // Only expose options that are actually attached to this product. The storefront
-  // must not imply sizes, variants, staff, room packages or availability that the
-  // vendor has not configured in the product record.
-  const optionGroups: [string, string[]][] = [
-    ...(product.sizes?.length
-      ? [["Size", product.sizes] as [string, string[]]]
-      : []),
-    ...(product.colors?.length
-      ? [["Colour", product.colors] as [string, string[]]]
-      : []),
-  ];
+  const optionGroups: [string, string[]][] =
+    vendor.type === "restaurant"
+      ? [
+          ["Size", ["Regular", "Large (Serves 10-15)"]],
+          ["Add protein", ["Grilled chicken", "Beef", "Goat meat", "None"]],
+        ]
+      : vendor.type === "fashion"
+        ? [
+            [
+              "Size",
+              product.sizes?.length ? product.sizes : ["UK 6", "UK 8", "UK 10", "UK 12", "UK 14"],
+            ],
+            ...(product.colors?.length ? [["Colour", product.colors] as [string, string[]]] : []),
+          ]
+        : vendor.type === "beauty"
+          ? [
+              ["Specialist", ["Esther B.", "Joy N.", "Amaka T."]],
+              ["Time", ["10:00", "13:00", "14:30", "16:00"]],
+            ]
+          : vendor.type === "hotel"
+            ? [
+                ["Guests", ["1 adult", "2 adults", "2 adults + child"]],
+                ["Package", ["Room only", "Breakfast included", "Half board"]],
+              ]
+            : vendor.type === "fresh-food"
+              ? [
+                  ["Serves", ["4 people", "6 people", "10 people"]],
+                  ["Preparation", ["Raw & cleaned", "Pre-cut", "Fully prepped"]],
+                ]
+              : vendor.type === "bakery"
+                ? [
+                    ["Size", ['6"', '8"', "Two-tier"]],
+                    ["Finish", ["Buttercream", "Fondant", "Ganache"]],
+                  ]
+                : [
+                    ["Condition", ["Brand new", "UK used"]],
+                    ["Warranty", ["12 months", "24 months (+₦25,000)"]],
+                  ];
 
   const add = () => {
     if (!available) {
-      toast.error(
-        `${vendor.name} is not currently accepting ${isService ? "bookings" : "orders"}`,
-      );
+      toast.error(`${vendor.name} is not currently accepting ${isService ? "bookings" : "orders"}`);
       return;
     }
-    const meta = [
-      ...optionGroups.map(
-        ([label, options]) => `${label}: ${options[sel[label] ?? 0]}`,
-      ),
-      ...(specialRequest.trim() ? [`Note: ${specialRequest.trim()}`] : []),
-    ].join(" · ");
+    const meta =
+      optionGroups.map(([label, options]) => options[sel[label] ?? 0]).join(" · ") +
+      (isService ? ` · ${["Fri 23", "Sat 24", "Sun 25", "Mon 26", "Tue 27"][day]}` : "");
     app.addToCart({
       vendor: vendor.name,
       vendorSlug: vendor.slug,
@@ -329,9 +321,7 @@ function ProductPage() {
 
   const submitReview = async () => {
     if (!vendor.id || !reviewOrderId || reviewBody.trim().length < 8) {
-      setReviewError(
-        "Choose a completed order and write at least 8 characters.",
-      );
+      setReviewError("Choose a completed order and write at least 8 characters.");
       return;
     }
     setReviewLoading(true);
@@ -344,9 +334,7 @@ function ProductPage() {
     });
     setReviewLoading(false);
     if (!result.ok) {
-      setReviewError(
-        result.error || "Your review could not be submitted. Please try again.",
-      );
+      setReviewError(result.error || "Your review could not be submitted. Please try again.");
       return;
     }
     setReviewSuccess(true);
@@ -374,12 +362,9 @@ function ProductPage() {
   };
 
   return (
-    <div
-      className={`storefront-product-page store-category-${vendor.type === "fresh-food" ? "food" : vendor.type} min-h-screen`}
-      style={{ background: t.bg, color: t.ink }}
-    >
-      <StoreTopBar vendor={vendor} mode="product" />
-      <main className="mx-auto max-w-[1320px] px-4 pb-28 pt-24 sm:px-6 sm:pb-16 sm:pt-28 lg:px-10 lg:pt-28">
+    <div className="min-h-screen" style={{ background: t.bg, color: t.ink }}>
+      <StoreTopBar vendor={vendor} />
+      <main className="mx-auto max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 sm:pb-16 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/store/$slug"
@@ -407,7 +392,7 @@ function ProductPage() {
                 vendor={vendor}
                 seed={3}
                 image={activeProductImage}
-                className={`w-full ${vendor.type === "fashion" ? "aspect-[3/4]" : vendor.type === "electronics" ? "aspect-[4/3]" : vendor.type === "hotel" ? "aspect-[16/11]" : "aspect-square"}`}
+                className="aspect-[1/1] w-full sm:aspect-[1.08/1] lg:aspect-[1/1] xl:aspect-[1.08/1]"
                 label={product.name}
               />
             </div>
@@ -438,17 +423,11 @@ function ProductPage() {
             <div className="mt-5 hidden grid-cols-3 gap-3 lg:grid">
               {[
                 [ShieldCheck, "Secure checkout", "Protected payments"],
-                [
-                  Truck,
-                  "Delivery options",
-                  vendor.delivery || "See checkout for details",
-                ],
+                [Truck, "Delivery options", vendor.delivery || "See checkout for details"],
                 [
                   CheckCircle2,
                   "Trusted storefront",
-                  vendor.verified
-                    ? "Verified on Peniel"
-                    : "Seller information available",
+                  vendor.verified ? "Verified on Peniel" : "Seller information available",
                 ],
               ].map(([Icon, title, detail], index) => {
                 const I = Icon as typeof ShieldCheck;
@@ -459,19 +438,15 @@ function ProductPage() {
                     style={{ borderColor: t.line, borderRadius: t.radius }}
                   >
                     <I className="size-5" style={{ color: t.accent }} />
-                    <p className="mt-3 text-xs font-semibold">
-                      {title as string}
-                    </p>
-                    <p className="mt-1 text-[11px] leading-5 opacity-60">
-                      {detail as string}
-                    </p>
+                    <p className="mt-3 text-xs font-semibold">{title as string}</p>
+                    <p className="mt-1 text-[11px] leading-5 opacity-60">{detail as string}</p>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          <section id="product-info" className="min-w-0 scroll-mt-28">
+          <section className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold tracking-[0.18em] uppercase opacity-55">
                 {product.group || vendor.categoryLabel}
@@ -481,11 +456,7 @@ function ProductPage() {
                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold"
                   style={{ background: t.soft }}
                 >
-                  <CheckCircle2
-                    className="size-3"
-                    style={{ color: t.accent }}
-                  />{" "}
-                  Verified seller
+                  <CheckCircle2 className="size-3" style={{ color: t.accent }} /> Verified seller
                 </span>
               )}
             </div>
@@ -497,10 +468,7 @@ function ProductPage() {
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
               <span className="inline-flex items-center gap-1.5 font-semibold">
-                <Star
-                  className="size-4"
-                  style={{ color: t.accent, fill: t.accent }}
-                />
+                <Star className="size-4" style={{ color: t.accent, fill: t.accent }} />
                 {ratingAverage.toFixed(1)}
               </span>
               <span className="opacity-55">
@@ -508,7 +476,7 @@ function ProductPage() {
               </span>
               <span className="opacity-35">•</span>
               <a
-                href="#reviews"
+                href="#customer-reviews"
                 className="font-medium underline underline-offset-4 opacity-70 hover:opacity-100"
               >
                 Read customer feedback
@@ -524,13 +492,10 @@ function ProductPage() {
               >
                 {naira(product.price)}
               </p>
-              {product.meta && (
-                <span className="pb-1 text-xs opacity-55">{product.meta}</span>
-              )}
+              {product.meta && <span className="pb-1 text-xs opacity-55">{product.meta}</span>}
             </div>
             <p className="mt-6 max-w-2xl text-[15px] leading-7 opacity-70">
-              {product.desc ||
-                "Contact the store for more information about this item."}
+              {product.desc || "Contact the store for more information about this item."}
             </p>
 
             <div className="mt-8 space-y-6">
@@ -540,18 +505,14 @@ function ProductPage() {
                     <p className="text-xs font-semibold tracking-[0.12em] uppercase opacity-65">
                       {label}
                     </p>
-                    <span className="text-xs opacity-45">
-                      {options[sel[label] ?? 0]}
-                    </span>
+                    <span className="text-xs opacity-45">{options[sel[label] ?? 0]}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {options.map((option, index) => (
                       <button
                         type="button"
                         key={option}
-                        onClick={() =>
-                          setSel((current) => ({ ...current, [label]: index }))
-                        }
+                        onClick={() => setSel((current) => ({ ...current, [label]: index }))}
                         className="border px-4 py-2.5 text-xs font-medium transition"
                         style={
                           index === (sel[label] ?? 0)
@@ -570,6 +531,38 @@ function ProductPage() {
                   </div>
                 </div>
               ))}
+              {isService && (
+                <div
+                  className="border p-4 sm:p-5"
+                  style={{ borderColor: t.line, borderRadius: t.radius }}
+                >
+                  <p className="flex items-center gap-2 text-sm font-semibold">
+                    <CalendarDays className="size-4" style={{ color: t.accent }} /> Choose a date
+                  </p>
+                  <div className="mt-4 flex gap-2 overflow-x-auto hide-scrollbar">
+                    {["Fri 23", "Sat 24", "Sun 25", "Mon 26", "Tue 27"].map((date, index) => (
+                      <button
+                        type="button"
+                        onClick={() => setDay(index)}
+                        key={date}
+                        className="shrink-0 border px-4 py-2.5 text-xs font-medium"
+                        style={
+                          index === day
+                            ? {
+                                background: t.accent,
+                                color: t.accentInk,
+                                borderColor: t.accent,
+                                borderRadius: t.radius,
+                              }
+                            : { borderColor: t.line, borderRadius: t.radius }
+                        }
+                      >
+                        {date}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div>
                 <p className="mb-2 text-xs font-semibold tracking-[0.12em] uppercase opacity-65">
                   Special request{" "}
@@ -579,8 +572,6 @@ function ProductPage() {
                 </p>
                 <textarea
                   rows={3}
-                  value={specialRequest}
-                  onChange={(event) => setSpecialRequest(event.target.value)}
                   placeholder="Add a note for the seller…"
                   className="w-full resize-y border px-4 py-3 text-sm outline-none transition focus:ring-2"
                   style={{
@@ -605,9 +596,7 @@ function ProductPage() {
                 >
                   <Minus className="size-4" />
                 </button>
-                <span className="w-5 text-center text-sm font-semibold tabular-nums">
-                  {qty}
-                </span>
+                <span className="w-5 text-center text-sm font-semibold tabular-nums">{qty}</span>
                 <button
                   aria-label="Increase quantity"
                   onClick={() => setQty(qty + 1)}
@@ -663,9 +652,7 @@ function ProductPage() {
               >
                 <Minus className="size-4" />
               </button>
-              <span className="w-4 text-center text-sm font-semibold tabular-nums">
-                {qty}
-              </span>
+              <span className="w-4 text-center text-sm font-semibold tabular-nums">{qty}</span>
               <button
                 type="button"
                 aria-label="Increase quantity"
@@ -680,29 +667,19 @@ function ProductPage() {
               onClick={add}
               disabled={!available}
               className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-4 text-xs font-semibold disabled:opacity-50"
-              style={{
-                background: t.accent,
-                color: t.accentInk,
-                borderRadius: t.radius,
-              }}
+              style={{ background: t.accent, color: t.accentInk, borderRadius: t.radius }}
             >
               <span className="truncate">
-                {available
-                  ? isService
-                    ? "Add booking"
-                    : "Add to cart"
-                  : "Unavailable"}
+                {available ? (isService ? "Add booking" : "Add to cart") : "Unavailable"}
               </span>
-              <span className="shrink-0 tabular-nums">
-                {naira(product.price * qty)}
-              </span>
+              <span className="shrink-0 tabular-nums">{naira(product.price * qty)}</span>
             </button>
           </div>
         </div>
 
         <section
-          id="reviews"
-          className="mt-16 scroll-mt-28 border-t pt-10 sm:mt-24 sm:pt-14"
+          id="customer-reviews"
+          className="mt-16 scroll-mt-8 border-t pt-10 sm:mt-24 sm:pt-14"
           style={{ borderColor: t.line }}
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -724,18 +701,13 @@ function ProductPage() {
               className="inline-flex items-center gap-2 self-start border px-3 py-2 text-xs"
               style={{ borderColor: t.line, borderRadius: t.radius }}
             >
-              <MessageCircle className="size-4" style={{ color: t.accent }} />{" "}
-              Store reviews
+              <MessageCircle className="size-4" style={{ color: t.accent }} /> Store reviews
             </div>
           </div>
           <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(250px,.72fr)_minmax(0,1.5fr)]">
             <div
               className="border p-5 sm:p-6"
-              style={{
-                borderColor: t.line,
-                borderRadius: t.radius,
-                background: t.soft,
-              }}
+              style={{ borderColor: t.line, borderRadius: t.radius, background: t.soft }}
             >
               <p className="text-5xl font-semibold tracking-tight tabular-nums">
                 {ratingAverage.toFixed(1)}
@@ -748,26 +720,19 @@ function ProductPage() {
                     className="size-4"
                     style={{
                       color: t.accent,
-                      fill:
-                        star <= Math.round(ratingAverage)
-                          ? t.accent
-                          : "transparent",
+                      fill: star <= Math.round(ratingAverage) ? t.accent : "transparent",
                     }}
                   />
                 ))}
               </div>
               <p className="mt-2 text-xs opacity-55">
-                Based on {ratingCount}{" "}
-                {ratingCount === 1 ? "review" : "reviews"}
+                Based on {ratingCount} {ratingCount === 1 ? "review" : "reviews"}
               </p>
               <div className="mt-6 space-y-2.5">
                 {ratingDistribution.map(({ stars, count }) => (
                   <div key={stars} className="flex items-center gap-3 text-xs">
                     <span className="w-3 opacity-65">{stars}</span>
-                    <Star
-                      className="size-3"
-                      style={{ color: t.accent, fill: t.accent }}
-                    />
+                    <Star className="size-3" style={{ color: t.accent, fill: t.accent }} />
                     <div
                       className="h-1.5 flex-1 overflow-hidden rounded-full"
                       style={{ background: t.line }}
@@ -780,9 +745,7 @@ function ProductPage() {
                         }}
                       />
                     </div>
-                    <span className="w-5 text-right tabular-nums opacity-55">
-                      {count}
-                    </span>
+                    <span className="w-5 text-right tabular-nums opacity-55">{count}</span>
                   </div>
                 ))}
               </div>
@@ -808,14 +771,11 @@ function ProductPage() {
                           {review.profiles?.full_name || "Peniel customer"}
                         </p>
                         <p className="mt-1 text-xs opacity-50">
-                          {new Date(review.created_at).toLocaleDateString(
-                            undefined,
-                            {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            },
-                          )}
+                          {new Date(review.created_at).toLocaleDateString(undefined, {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
@@ -825,18 +785,13 @@ function ProductPage() {
                             className="size-3.5"
                             style={{
                               color: t.accent,
-                              fill:
-                                star <= review.rating
-                                  ? t.accent
-                                  : "transparent",
+                              fill: star <= review.rating ? t.accent : "transparent",
                             }}
                           />
                         ))}
                       </div>
                     </div>
-                    <p className="mt-4 text-sm leading-7 opacity-75">
-                      {review.body}
-                    </p>
+                    <p className="mt-4 text-sm leading-7 opacity-75">{review.body}</p>
                   </article>
                 ))
               ) : (
@@ -849,18 +804,15 @@ function ProductPage() {
                       className="mx-auto grid size-12 place-items-center rounded-full"
                       style={{ background: t.soft }}
                     >
-                      <MessageCircle
-                        className="size-5"
-                        style={{ color: t.accent }}
-                      />
+                      <MessageCircle className="size-5" style={{ color: t.accent }} />
                     </div>
                     <h3 className="mt-4 text-base font-semibold">
                       Be the first to share your experience
                     </h3>
                     <p className="mt-2 text-sm leading-6 opacity-60">
-                      There are no published written reviews for this store yet.
-                      If you have completed an order, your feedback can help
-                      other customers shop with confidence.
+                      There are no published written reviews for this store yet. If you have
+                      completed an order, your feedback can help other customers shop with
+                      confidence.
                     </p>
                   </div>
                 </div>
@@ -875,8 +827,7 @@ function ProductPage() {
               <div>
                 <h3 className="text-lg font-semibold">Share your experience</h3>
                 <p className="mt-1 text-sm opacity-60">
-                  Reviews are available to customers with a completed order from
-                  this store.
+                  Reviews are available to customers with a completed order from this store.
                 </p>
               </div>
               <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium opacity-60">
@@ -888,25 +839,19 @@ function ProductPage() {
                 className="mt-5 flex items-start gap-3 rounded-md p-4 text-sm"
                 style={{ background: t.soft }}
               >
-                <CheckCircle2
-                  className="mt-0.5 size-5 shrink-0"
-                  style={{ color: t.accent }}
-                />
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0" style={{ color: t.accent }} />
                 <div>
                   <p className="font-semibold">Review submitted</p>
                   <p className="mt-1 opacity-65">
-                    Thanks for taking the time. Your review is published and
-                    visible to other customers.
+                    Thanks for taking the time. Your review is published and visible to other
+                    customers.
                   </p>
                 </div>
               </div>
             ) : eligibleOrders.length ? (
               <div className="mt-5 grid gap-4 md:grid-cols-[minmax(200px,.7fr)_minmax(0,1.3fr)]">
                 <div>
-                  <label
-                    className="mb-2 block text-xs font-semibold"
-                    htmlFor="review-order"
-                  >
+                  <label className="mb-2 block text-xs font-semibold" htmlFor="review-order">
                     Completed order
                   </label>
                   <select
@@ -924,8 +869,7 @@ function ProductPage() {
                     <option value="">Select an order</option>
                     {eligibleOrders.map((order) => (
                       <option key={order.id} value={order.id}>
-                        {order.reference} ·{" "}
-                        {new Date(order.date).toLocaleDateString()}
+                        {order.reference} · {new Date(order.date).toLocaleDateString()}
                       </option>
                     ))}
                   </select>
@@ -944,8 +888,7 @@ function ProductPage() {
                             className="size-6"
                             style={{
                               color: t.accent,
-                              fill:
-                                star <= reviewRating ? t.accent : "transparent",
+                              fill: star <= reviewRating ? t.accent : "transparent",
                             }}
                           />
                         </button>
@@ -954,10 +897,7 @@ function ProductPage() {
                   </div>
                 </div>
                 <div>
-                  <label
-                    className="mb-2 block text-xs font-semibold"
-                    htmlFor="review-body"
-                  >
+                  <label className="mb-2 block text-xs font-semibold" htmlFor="review-body">
                     Your review
                   </label>
                   <textarea
@@ -982,37 +922,24 @@ function ProductPage() {
                     <button
                       type="button"
                       onClick={submitReview}
-                      disabled={
-                        reviewLoading ||
-                        !reviewOrderId ||
-                        reviewBody.trim().length < 8
-                      }
+                      disabled={reviewLoading || !reviewOrderId || reviewBody.trim().length < 8}
                       className="px-5 py-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45"
-                      style={{
-                        background: t.accent,
-                        color: t.accentInk,
-                        borderRadius: t.radius,
-                      }}
+                      style={{ background: t.accent, color: t.accentInk, borderRadius: t.radius }}
                     >
                       {reviewLoading ? "Submitting…" : "Submit review"}
                     </button>
                   </div>
                 </div>
-                {reviewError && (
-                  <p className="text-xs text-red-600 md:col-span-2">
-                    {reviewError}
-                  </p>
-                )}
+                {reviewError && <p className="text-xs text-red-600 md:col-span-2">{reviewError}</p>}
               </div>
             ) : (
               <div
                 className="mt-5 border p-4 text-sm leading-6 opacity-65"
                 style={{ borderColor: t.line, borderRadius: t.radius }}
               >
-                To keep feedback trustworthy, only customers with a completed
-                order can submit a review. Sign in with the account used for
-                your purchase, and this section will show eligible orders when
-                available.
+                To keep feedback trustworthy, only customers with a completed order can submit a
+                review. Sign in with the account used for your purchase, and this section will show
+                eligible orders when available.
               </div>
             )}
           </div>
@@ -1020,8 +947,7 @@ function ProductPage() {
 
         {related.length > 0 && (
           <section
-            id="related"
-            className="mt-16 scroll-mt-28 border-t pt-10 sm:mt-20 sm:pt-14"
+            className="mt-16 border-t pt-10 sm:mt-20 sm:pt-14"
             style={{ borderColor: t.line }}
           >
             <div className="flex items-end justify-between gap-4">
@@ -1053,10 +979,7 @@ function ProductPage() {
                   className="group min-w-0 overflow-hidden border p-2.5 transition hover:-translate-y-0.5 sm:p-3"
                   style={{ borderColor: t.line, borderRadius: t.radius }}
                 >
-                  <div
-                    className="overflow-hidden"
-                    style={{ borderRadius: t.radius }}
-                  >
+                  <div className="overflow-hidden" style={{ borderRadius: t.radius }}>
                     <ItemArt
                       vendor={vendor}
                       seed={index + 2}
@@ -1064,9 +987,7 @@ function ProductPage() {
                       className="aspect-[1/1] w-full transition duration-500 group-hover:scale-[1.02]"
                     />
                   </div>
-                  <p className="mt-3 truncate text-sm font-semibold">
-                    {relatedProduct.name}
-                  </p>
+                  <p className="mt-3 truncate text-sm font-semibold">{relatedProduct.name}</p>
                   <Price value={relatedProduct.price} vendor={vendor} />
                 </ItemLink>
               ))}

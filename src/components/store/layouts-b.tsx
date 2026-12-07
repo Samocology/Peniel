@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Check,
   Clock,
+  Coffee,
   MapPin,
   Minus,
   Plus,
@@ -14,8 +15,8 @@ import {
   Star,
   Heart,
   ShoppingBag,
-  Truck,
   Users,
+  Wifi,
 } from "lucide-react";
 
 import type { Vendor } from "@/lib/data";
@@ -75,9 +76,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
 
   const handleBooking = () => {
     if (!checkIn || !checkOut) {
-      setBookingMessage(
-        "Please select both your check-in and check-out dates.",
-      );
+      setBookingMessage("Please select both your check-in and check-out dates.");
       return;
     }
 
@@ -153,20 +152,12 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
               {Number(vendor.reviews) > 0 && Number(vendor.rating) > 0 ? (
                 <span className="flex items-center gap-1.5 text-sm text-white/85">
                   <Star className="size-4 fill-amber-300 text-amber-300" />
-                  <strong className="text-white">
-                    {Number(vendor.rating).toFixed(1)}
-                  </strong>
-                  <span className="text-white/70">
-                    {vendor.reviews}{" "}
-                    {vendor.reviews === 1 ? "guest review" : "guest reviews"}
-                  </span>
+                  <strong className="text-white">{Number(vendor.rating).toFixed(1)}</strong>
+                  <span className="text-white/70">{vendor.reviews} {vendor.reviews === 1 ? "guest review" : "guest reviews"}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-medium text-white/85 backdrop-blur-md">
-                  <span
-                    className="size-1.5 rounded-full"
-                    style={{ background: t.accent }}
-                  />
+                  <span className="size-1.5 rounded-full" style={{ background: t.accent }} />
                   New on Peniel
                 </span>
               )}
@@ -178,10 +169,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
               </p>
             )}
 
-            <h1
-              className="mt-4 max-w-2xl text-[clamp(3rem,6.5vw,5.5rem)] font-medium leading-[0.96] tracking-[-0.04em]"
-              style={{ fontFamily: t.heading }}
-            >
+            <h1 className="mt-4 max-w-2xl text-[clamp(3rem,6.5vw,5.5rem)] font-medium leading-[0.96] tracking-[-0.04em]" style={{ fontFamily: t.heading }}>
               {vendor.name}
             </h1>
 
@@ -216,13 +204,10 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
 
             <div className="mt-9 flex flex-wrap gap-x-7 gap-y-4 border-t border-white/20 pt-6">
               {[
-                ...(vendor.location
-                  ? [{ icon: MapPin, label: vendor.location }]
-                  : []),
-                ...(vendor.hours ? [{ icon: Clock, label: vendor.hours }] : []),
-                ...(vendor.verified
-                  ? [{ icon: ShieldCheck, label: "Verified business" }]
-                  : []),
+                { icon: BedDouble, label: "Rooms & suites" },
+                { icon: Coffee, label: "Breakfast included" },
+                { icon: Wifi, label: "High-speed Wi-Fi" },
+                { icon: MapPin, label: vendor.location.split(",")[0] },
               ].map(({ icon: Icon, label }) => (
                 <span
                   key={label}
@@ -269,7 +254,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
             </div>
 
             <div
-              title="Stay planning details"
+              title="Secure booking enquiry"
               className="inline-flex shrink-0 items-center gap-1.5 border px-2.5 py-2 sm:gap-2 sm:px-3.5"
               style={{
                 borderColor: t.line,
@@ -277,12 +262,9 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 background: t.soft,
               }}
             >
-              <ShieldCheck
-                className="size-3.5 sm:size-4"
-                style={{ color: t.accent }}
-              />
+              <ShieldCheck className="size-3.5 sm:size-4" style={{ color: t.accent }} />
               <span className="text-[9px] font-semibold opacity-65 sm:text-[10px]">
-                Stay<span className="hidden sm:inline"> planning</span>
+                Secure<span className="hidden sm:inline"> booking enquiry</span>
               </span>
             </div>
           </div>
@@ -293,10 +275,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 htmlFor="hotel-checkin"
                 className="mb-2 flex items-center gap-2 text-[10px] font-bold tracking-[0.1em] uppercase opacity-60"
               >
-                <CalendarDays
-                  className="size-3.5"
-                  style={{ color: t.accent }}
-                />
+                <CalendarDays className="size-3.5" style={{ color: t.accent }} />
                 Check-in
               </label>
               <input
@@ -330,10 +309,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 htmlFor="hotel-checkout"
                 className="mb-2 flex items-center gap-2 text-[10px] font-bold tracking-[0.1em] uppercase opacity-60"
               >
-                <CalendarDays
-                  className="size-3.5"
-                  style={{ color: t.accent }}
-                />
+                <CalendarDays className="size-3.5" style={{ color: t.accent }} />
                 Check-out
               </label>
               <input
@@ -380,10 +356,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                   <Minus className="size-3.5" />
                 </button>
 
-                <span
-                  aria-live="polite"
-                  className="text-sm font-semibold tabular-nums"
-                >
+                <span aria-live="polite" className="text-sm font-semibold tabular-nums">
                   {adults}
                 </span>
 
@@ -423,10 +396,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                   <Minus className="size-3.5" />
                 </button>
 
-                <span
-                  aria-live="polite"
-                  className="text-sm font-semibold tabular-nums"
-                >
+                <span aria-live="polite" className="text-sm font-semibold tabular-nums">
                   {rooms}
                 </span>
 
@@ -452,7 +422,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 borderRadius: t.radius,
               }}
             >
-              Explore rooms
+              Find a room
               <ArrowRight className="size-4" />
             </button>
           </div>
@@ -467,10 +437,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 borderRadius: t.radius,
               }}
             >
-              <Check
-                className="mt-0.5 size-4 shrink-0"
-                style={{ color: t.accent }}
-              />
+              <Check className="mt-0.5 size-4 shrink-0" style={{ color: t.accent }} />
               {bookingMessage}
             </div>
           )}
@@ -490,9 +457,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
               className="inline-flex min-h-8 items-center border px-2.5"
               style={{ borderColor: t.line, borderRadius: t.radius }}
             >
-              {nights > 0
-                ? `${nights} night${nights === 1 ? "" : "s"}`
-                : "Duration not selected"}
+              {nights > 0 ? `${nights} night${nights === 1 ? "" : "s"}` : "Duration not selected"}
             </span>
             <span
               className="inline-flex min-h-8 items-center border px-2.5"
@@ -524,9 +489,8 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
 
         <div className="lg:pl-12">
           <p className="max-w-lg text-sm leading-8 opacity-60">
-            {vendor.about ||
-              vendor.tagline ||
-              "Explore the accommodation options listed by this business."}
+            Discover a stay that brings together welcoming service, considered spaces and the little
+            details that make every visit memorable.
           </p>
 
           <div className="mt-6 h-px w-full" style={{ background: t.line }} />
@@ -542,9 +506,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
               <ShieldCheck className="size-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold">
-                A considered guest experience
-              </p>
+              <p className="text-xs font-semibold">A considered guest experience</p>
               <p className="mt-1 text-[10px] opacity-50">
                 Comfort, convenience and attentive service.
               </p>
@@ -557,39 +519,25 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
       <section className="mx-auto max-w-[1320px] px-5 pb-20 sm:px-8 lg:px-12">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
-            ...(vendor.location
-              ? [
-                  {
-                    icon: MapPin,
-                    title: "Location",
-                    description: vendor.location,
-                  },
-                ]
-              : []),
-            ...(vendor.hours
-              ? [
-                  {
-                    icon: Clock,
-                    title: "Business hours",
-                    description: vendor.hours,
-                  },
-                ]
-              : []),
-            ...(vendor.delivery
-              ? [
-                  {
-                    icon: Truck,
-                    title: "Additional information",
-                    description: vendor.delivery,
-                  },
-                ]
-              : []),
             {
-              icon: ShieldCheck,
-              title: "Business status",
-              description: vendor.verified
-                ? "Verified on Peniel"
-                : "Business information available on this storefront",
+              icon: BedDouble,
+              title: "Beautiful spaces",
+              description: "Thoughtful accommodation",
+            },
+            {
+              icon: Coffee,
+              title: "Breakfast",
+              description: "Start the day comfortably",
+            },
+            {
+              icon: Wifi,
+              title: "Stay connected",
+              description: "Fast Wi-Fi access",
+            },
+            {
+              icon: Clock,
+              title: "Always available",
+              description: "24-hour reception",
             },
           ].map(({ icon: Icon, title, description }) => (
             <div
@@ -613,20 +561,14 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
               </div>
 
               <h3 className="mt-5 text-sm font-semibold">{title}</h3>
-              <p className="mt-1 text-[11px] leading-5 opacity-50">
-                {description}
-              </p>
+              <p className="mt-1 text-[11px] leading-5 opacity-50">{description}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* ROOMS */}
-      <section
-        id="hotel-rooms"
-        className="scroll-mt-20"
-        style={{ background: t.soft }}
-      >
+      <section id="hotel-rooms" className="scroll-mt-20" style={{ background: t.soft }}>
         <div className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-24 lg:px-12">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
@@ -641,14 +583,10 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 Rooms & accommodation
               </h2>
 
-              <p className="mt-3 text-sm opacity-55">
-                A comfortable space for every kind of stay.
-              </p>
+              <p className="mt-3 text-sm opacity-55">A comfortable space for every kind of stay.</p>
             </div>
 
-            <span className="text-xs opacity-50">
-              {roomProducts.length} accommodation options
-            </span>
+            <span className="text-xs opacity-50">{roomProducts.length} accommodation options</span>
           </div>
 
           {roomProducts.length === 0 ? (
@@ -661,12 +599,8 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
               }}
             >
               <BedDouble className="mx-auto size-9 opacity-40" />
-              <p className="mt-4 text-sm font-semibold">
-                Accommodation coming soon
-              </p>
-              <p className="mt-2 text-xs opacity-50">
-                Contact the property for room enquiries.
-              </p>
+              <p className="mt-4 text-sm font-semibold">Accommodation coming soon</p>
+              <p className="mt-2 text-xs opacity-50">Contact the property for room enquiries.</p>
             </div>
           ) : (
             <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -705,35 +639,31 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                         {p.tag}
                       </span>
                     )}
+
+                    <span className="absolute bottom-4 right-4 flex items-center gap-1.5 text-[10px] font-medium text-white">
+                      <Star className="size-3 fill-amber-300 text-amber-300" />
+                      Guest favourite
+                    </span>
                   </div>
 
                   <div className="flex flex-1 flex-col p-5 sm:p-6">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-lg font-semibold tracking-tight">
-                          {p.name}
-                        </h3>
-                        <p className="mt-1 text-[11px] opacity-50">
-                          {p.meta || "Accommodation"}
-                        </p>
+                        <h3 className="text-lg font-semibold tracking-tight">{p.name}</h3>
+                        <p className="mt-1 text-[11px] opacity-50">{p.meta || "Accommodation"}</p>
                       </div>
 
-                      <BedDouble
-                        className="mt-1 size-5 shrink-0"
-                        style={{ color: t.accent }}
-                      />
+                      <BedDouble className="mt-1 size-5 shrink-0" style={{ color: t.accent }} />
                     </div>
 
-                    <p className="mt-4 line-clamp-3 text-xs leading-6 opacity-60">
-                      {p.desc}
-                    </p>
+                    <p className="mt-4 line-clamp-3 text-xs leading-6 opacity-60">{p.desc}</p>
 
                     <div
                       className="mt-6 flex items-end justify-between gap-3 border-t pt-5"
                       style={{ borderColor: t.line }}
                     >
                       <div className="min-w-0">
-                        <p className="text-[10px] opacity-45">Listed price</p>
+                        <p className="text-[10px] opacity-45">Price per night</p>
                         <div className="mt-1">
                           <Price value={p.price} vendor={vendor} />
                         </div>
@@ -807,9 +737,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 <div className="flex min-w-0 flex-1 flex-col justify-between p-5">
                   <div>
                     <p className="text-base font-semibold">{p.name}</p>
-                    <p className="mt-2 text-xs leading-6 opacity-55">
-                      {p.desc}
-                    </p>
+                    <p className="mt-2 text-xs leading-6 opacity-55">{p.desc}</p>
                   </div>
 
                   <div className="mt-5 flex items-center justify-between gap-3">
@@ -853,9 +781,8 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
             </h2>
 
             <p className="mt-5 max-w-md text-sm leading-7 opacity-60">
-              Have a question about a room, a special request or your upcoming
-              visit? Get in touch with the property before making your
-              reservation.
+              Have a question about a room, a special request or your upcoming visit? Get in touch
+              with the property before making your reservation.
             </p>
 
             <div className="mt-8 space-y-5">
@@ -863,20 +790,17 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
                 {
                   icon: MapPin,
                   title: "Find your way",
-                  description:
-                    "View the property's location and contact information.",
+                  description: "View the property's location and contact information.",
                 },
                 {
                   icon: Clock,
                   title: "Flexible arrangements",
-                  description:
-                    "Confirm check-in and check-out arrangements with the property.",
+                  description: "Confirm check-in and check-out arrangements with the property.",
                 },
                 {
                   icon: ShieldCheck,
                   title: "Book with confidence",
-                  description:
-                    "Confirm reservation terms directly before booking.",
+                  description: "Confirm reservation terms directly before booking.",
                 },
               ].map(({ icon: Icon, title, description }) => (
                 <div key={title} className="flex items-start gap-4">
@@ -893,9 +817,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
 
                   <div>
                     <p className="text-xs font-semibold">{title}</p>
-                    <p className="mt-1 max-w-sm text-[11px] leading-5 opacity-55">
-                      {description}
-                    </p>
+                    <p className="mt-1 max-w-sm text-[11px] leading-5 opacity-55">{description}</p>
                   </div>
                 </div>
               ))}
@@ -984,7 +906,7 @@ export function ReservationStore({ vendor }: { vendor: Vendor }) {
             borderRadius: t.radius,
           }}
         >
-          Explore rooms
+          Explore available rooms
           <ArrowRight className="size-4" />
         </a>
       </section>

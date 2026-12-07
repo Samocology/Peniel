@@ -1,21 +1,8 @@
-import {
-  vendors,
-  type BusinessType,
-  type StoreLayout,
-  type Vendor,
-} from "@/lib/data";
+import { vendors, type BusinessType, type StoreLayout, type Vendor } from "@/lib/data";
 import { stableVariantIndex } from "@/lib/storefront";
 
-export type Hero =
-  | "split"
-  | "centered"
-  | "banner"
-  | "poster"
-  | "minimal"
-  | "magazine"
-  | "marquee";
-export type Catalog =
-  "cards" | "list" | "masonry" | "rail" | "board" | "bento" | "polaroid";
+export type Hero = "split" | "centered" | "banner" | "poster" | "minimal" | "magazine" | "marquee";
+export type Catalog = "cards" | "list" | "masonry" | "rail" | "board" | "bento" | "polaroid";
 
 export type Theme = Vendor["theme"];
 
@@ -68,8 +55,7 @@ const t = (
   heading,
 });
 
-const sig = (layout: StoreLayout) =>
-  vendors.find((v) => v.layout === layout)!.theme;
+const sig = (layout: StoreLayout) => vendors.find((v) => v.layout === layout)!.theme;
 
 const ALL: BusinessType[] = [
   "restaurant",
@@ -95,7 +81,7 @@ export const templates: StoreTemplate[] = [
   {
     id: "builder",
     name: "Kit Builder",
-    vibe: "Featured product spotlight and grouped catalogue",
+    vibe: "Interactive serving & ingredient builder",
     bestFor: ["fresh-food", "restaurant"],
     kind: "signature",
     layout: "builder",
@@ -104,7 +90,7 @@ export const templates: StoreTemplate[] = [
   {
     id: "editorial",
     name: "Editorial Arch",
-    vibe: "Script typography, arched hero, service-led catalogue",
+    vibe: "Script type, arched hero, booking slots",
     bestFor: ["beauty"],
     kind: "signature",
     layout: "editorial",
@@ -131,7 +117,7 @@ export const templates: StoreTemplate[] = [
   {
     id: "reservation",
     name: "Grand Stay",
-    vibe: "Immersive hospitality hero with stay-planning bar",
+    vibe: "Immersive hero with booking bar",
     bestFor: ["hotel"],
     kind: "signature",
     layout: "reservation",
@@ -156,16 +142,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "split",
     catalog: "cards",
-    theme: t(
-      "#0d0d0d",
-      "#f5efe0",
-      "#d4a72c",
-      "#111",
-      "#1a1a1a",
-      "14px",
-      f.playfair,
-      true,
-    ),
+    theme: t("#0d0d0d", "#f5efe0", "#d4a72c", "#111", "#1a1a1a", "14px", f.playfair, true),
   },
   {
     id: "palm-wine",
@@ -175,15 +152,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "centered",
     catalog: "board",
-    theme: t(
-      "#f6ebdd",
-      "#3b1f12",
-      "#b4532a",
-      "#fff",
-      "#ecd9c3",
-      "6px",
-      f.fraunces,
-    ),
+    theme: t("#f6ebdd", "#3b1f12", "#b4532a", "#fff", "#ecd9c3", "6px", f.fraunces),
   },
   {
     id: "neon-market",
@@ -194,16 +163,7 @@ export const templates: StoreTemplate[] = [
     hero: "poster",
     catalog: "bento",
     caps: true,
-    theme: t(
-      "#0b0b1a",
-      "#e8f0ff",
-      "#39ff88",
-      "#06110a",
-      "#15162c",
-      "4px",
-      f.bebas,
-      true,
-    ),
+    theme: t("#0b0b1a", "#e8f0ff", "#39ff88", "#06110a", "#15162c", "4px", f.bebas, true),
   },
   {
     id: "ankara-bloom",
@@ -213,15 +173,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "magazine",
     catalog: "masonry",
-    theme: t(
-      "#fff6e9",
-      "#2a0f3d",
-      "#e2492f",
-      "#fff",
-      "#ffe2b8",
-      "22px",
-      f.archivo,
-    ),
+    theme: t("#fff6e9", "#2a0f3d", "#e2492f", "#fff", "#ffe2b8", "22px", f.archivo),
   },
   {
     id: "soft-spa",
@@ -231,15 +183,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "minimal",
     catalog: "list",
-    theme: t(
-      "#f3f5ef",
-      "#2c3a2e",
-      "#7a9a7e",
-      "#fff",
-      "#e3eadf",
-      "28px",
-      f.cormorant,
-    ),
+    theme: t("#f3f5ef", "#2c3a2e", "#7a9a7e", "#fff", "#e3eadf", "28px", f.cormorant),
   },
   {
     id: "street-chop",
@@ -260,15 +204,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "split",
     catalog: "cards",
-    theme: t(
-      "#f5faf5",
-      "#1a2e1a",
-      "#2e7d32",
-      "#fff",
-      "#e8f5e9",
-      "16px",
-      f.grotesk,
-    ),
+    theme: t("#f5faf5", "#1a2e1a", "#2e7d32", "#fff", "#e8f5e9", "16px", f.grotesk),
   },
   {
     id: "burger-barn",
@@ -279,16 +215,7 @@ export const templates: StoreTemplate[] = [
     hero: "poster",
     catalog: "bento",
     caps: true,
-    theme: t(
-      "#1a1a1a",
-      "#fff",
-      "#ff5722",
-      "#fff",
-      "#2a2a2a",
-      "8px",
-      f.archivo,
-      true,
-    ),
+    theme: t("#1a1a1a", "#fff", "#ff5722", "#fff", "#2a2a2a", "8px", f.archivo, true),
   },
   {
     id: "royal-indigo",
@@ -298,16 +225,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "banner",
     catalog: "polaroid",
-    theme: t(
-      "#101a3d",
-      "#eef1ff",
-      "#e0b04a",
-      "#101a3d",
-      "#1a2656",
-      "12px",
-      f.dmserif,
-      true,
-    ),
+    theme: t("#101a3d", "#eef1ff", "#e0b04a", "#101a3d", "#1a2656", "12px", f.dmserif, true),
   },
   {
     id: "fresh-crate",
@@ -317,15 +235,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "split",
     catalog: "list",
-    theme: t(
-      "#fbfdf6",
-      "#1f3d1f",
-      "#5aa02c",
-      "#fff",
-      "#e9f4dc",
-      "16px",
-      f.grotesk,
-    ),
+    theme: t("#fbfdf6", "#1f3d1f", "#5aa02c", "#fff", "#e9f4dc", "16px", f.grotesk),
   },
   {
     id: "blush-boutique",
@@ -335,15 +245,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "centered",
     catalog: "polaroid",
-    theme: t(
-      "#fff0f3",
-      "#4a1d2b",
-      "#e45b86",
-      "#fff",
-      "#ffd9e3",
-      "20px",
-      f.caveat,
-    ),
+    theme: t("#fff0f3", "#4a1d2b", "#e45b86", "#fff", "#ffd9e3", "20px", f.caveat),
   },
   {
     id: "concrete",
@@ -354,15 +256,7 @@ export const templates: StoreTemplate[] = [
     hero: "minimal",
     catalog: "board",
     caps: true,
-    theme: t(
-      "#e9e9e6",
-      "#121212",
-      "#121212",
-      "#e9e9e6",
-      "#d8d8d4",
-      "0px",
-      f.mono,
-    ),
+    theme: t("#e9e9e6", "#121212", "#121212", "#e9e9e6", "#d8d8d4", "0px", f.mono),
   },
   {
     id: "safari-lodge",
@@ -372,15 +266,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "magazine",
     catalog: "cards",
-    theme: t(
-      "#efe6d2",
-      "#2e2716",
-      "#8a6a2f",
-      "#fff",
-      "#e0d3b6",
-      "10px",
-      f.cormorant,
-    ),
+    theme: t("#efe6d2", "#2e2716", "#8a6a2f", "#fff", "#e0d3b6", "10px", f.cormorant),
   },
   {
     id: "ocean-breeze",
@@ -390,15 +276,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "banner",
     catalog: "bento",
-    theme: t(
-      "#f0f8fb",
-      "#0d3446",
-      "#1c8fb5",
-      "#fff",
-      "#d6edf5",
-      "24px",
-      f.syne,
-    ),
+    theme: t("#f0f8fb", "#0d3446", "#1c8fb5", "#fff", "#d6edf5", "24px", f.syne),
   },
   {
     id: "cocoa-house",
@@ -408,16 +286,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "poster",
     catalog: "rail",
-    theme: t(
-      "#2b1a12",
-      "#f7e9dc",
-      "#e9a24c",
-      "#2b1a12",
-      "#3a251a",
-      "18px",
-      f.fraunces,
-      true,
-    ),
+    theme: t("#2b1a12", "#f7e9dc", "#e9a24c", "#2b1a12", "#3a251a", "18px", f.fraunces, true),
   },
   {
     id: "gadget-lab",
@@ -427,15 +296,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "split",
     catalog: "masonry",
-    theme: t(
-      "#ffffff",
-      "#0f172a",
-      "#2563eb",
-      "#fff",
-      "#eef2ff",
-      "12px",
-      f.grotesk,
-    ),
+    theme: t("#ffffff", "#0f172a", "#2563eb", "#fff", "#eef2ff", "12px", f.grotesk),
   },
   {
     id: "harmattan",
@@ -456,15 +317,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "marquee",
     catalog: "bento",
-    theme: t(
-      "#fff4ea",
-      "#3d1800",
-      "#ff6a13",
-      "#fff",
-      "#ffe0c7",
-      "26px",
-      f.archivo,
-    ),
+    theme: t("#fff4ea", "#3d1800", "#ff6a13", "#fff", "#ffe0c7", "26px", f.archivo),
   },
   {
     id: "midnight-lounge",
@@ -474,16 +327,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "banner",
     catalog: "list",
-    theme: t(
-      "#150c24",
-      "#efe6ff",
-      "#b388ff",
-      "#150c24",
-      "#22163a",
-      "16px",
-      f.playfair,
-      true,
-    ),
+    theme: t("#150c24", "#efe6ff", "#b388ff", "#150c24", "#22163a", "16px", f.playfair, true),
   },
   {
     id: "kola-nut",
@@ -493,15 +337,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "magazine",
     catalog: "rail",
-    theme: t(
-      "#f8efe7",
-      "#3d120a",
-      "#9c2a16",
-      "#fff",
-      "#f0d9cb",
-      "8px",
-      f.dmserif,
-    ),
+    theme: t("#f8efe7", "#3d120a", "#9c2a16", "#fff", "#f0d9cb", "8px", f.dmserif),
   },
   {
     id: "mint-fresh",
@@ -511,15 +347,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "poster",
     catalog: "polaroid",
-    theme: t(
-      "#effcf6",
-      "#063b2c",
-      "#10b981",
-      "#fff",
-      "#d2f5e6",
-      "30px",
-      f.syne,
-    ),
+    theme: t("#effcf6", "#063b2c", "#10b981", "#fff", "#d2f5e6", "30px", f.syne),
   },
   {
     id: "gold-coast",
@@ -529,15 +357,7 @@ export const templates: StoreTemplate[] = [
     kind: "composed",
     hero: "minimal",
     catalog: "cards",
-    theme: t(
-      "#fffdf7",
-      "#2b2410",
-      "#b8912f",
-      "#fff",
-      "#f5ecd2",
-      "14px",
-      f.playfair,
-    ),
+    theme: t("#fffdf7", "#2b2410", "#b8912f", "#fff", "#f5ecd2", "14px", f.playfair),
   },
   {
     id: "afro-beat",
@@ -548,16 +368,7 @@ export const templates: StoreTemplate[] = [
     hero: "marquee",
     catalog: "masonry",
     caps: true,
-    theme: t(
-      "#111111",
-      "#ffffff",
-      "#ff3d7f",
-      "#fff",
-      "#1e1e1e",
-      "6px",
-      f.archivo,
-      true,
-    ),
+    theme: t("#111111", "#ffffff", "#ff3d7f", "#fff", "#1e1e1e", "6px", f.archivo, true),
   },
 ];
 
@@ -569,89 +380,19 @@ export function getTemplate(id: string | undefined) {
 
 /** Category-specific storefront choices for marketplace categories that share a broad business type. */
 const categoryTemplateIds: Record<string, string[]> = {
-  restaurants: [
-    "cinematic",
-    "builder",
-    "lagos-noir",
-    "palm-wine",
-    "street-chop",
-    "garden-fresh",
-    "burger-barn",
-    "safari-lodge",
-    "cocoa-house",
-    "party-jollof",
-    "midnight-lounge",
-    "afro-beat",
-  ],
+  restaurants: ["cinematic", "builder", "lagos-noir", "palm-wine", "street-chop", "garden-fresh", "burger-barn", "safari-lodge", "cocoa-house", "party-jollof", "midnight-lounge", "afro-beat"],
   bars: ["midnight-lounge", "lagos-noir", "afro-beat", "cocoa-house"],
   grocery: ["fresh-crate", "garden-fresh", "mint-fresh", "kola-nut"],
-  "fresh-food": [
-    "builder",
-    "garden-fresh",
-    "fresh-crate",
-    "mint-fresh",
-    "kola-nut",
-  ],
-  fashion: [
-    "gallery",
-    "lagos-noir",
-    "neon-market",
-    "ankara-bloom",
-    "royal-indigo",
-    "harmattan",
-    "kola-nut",
-    "afro-beat",
-  ],
-  beauty: [
-    "editorial",
-    "gallery",
-    "soft-spa",
-    "ankara-bloom",
-    "blush-boutique",
-    "ocean-breeze",
-    "mint-fresh",
-  ],
-  salons: [
-    "editorial",
-    "soft-spa",
-    "gallery",
-    "blush-boutique",
-    "ocean-breeze",
-  ],
-  bakeries: [
-    "playful",
-    "cocoa-house",
-    "blush-boutique",
-    "street-chop",
-    "party-jollof",
-    "gold-coast",
-  ],
-  bakery: [
-    "playful",
-    "cocoa-house",
-    "blush-boutique",
-    "street-chop",
-    "party-jollof",
-    "gold-coast",
-  ],
+  "fresh-food": ["builder", "garden-fresh", "fresh-crate", "mint-fresh", "kola-nut"],
+  fashion: ["gallery", "lagos-noir", "neon-market", "ankara-bloom", "royal-indigo", "harmattan", "kola-nut", "afro-beat"],
+  beauty: ["editorial", "gallery", "soft-spa", "ankara-bloom", "blush-boutique", "ocean-breeze", "mint-fresh"],
+  salons: ["editorial", "soft-spa", "gallery", "blush-boutique", "ocean-breeze"],
+  bakeries: ["playful", "cocoa-house", "blush-boutique", "street-chop", "party-jollof", "gold-coast"],
+  bakery: ["playful", "cocoa-house", "blush-boutique", "street-chop", "party-jollof", "gold-coast"],
   electronics: ["grid", "gadget-lab", "neon-market", "concrete", "afro-beat"],
   gifts: ["gold-coast", "blush-boutique", "ankara-bloom", "ocean-breeze"],
-  hotels: [
-    "reservation",
-    "cinematic",
-    "safari-lodge",
-    "ocean-breeze",
-    "royal-indigo",
-    "gold-coast",
-  ],
-  hotel: [
-    "reservation",
-    "cinematic",
-    "safari-lodge",
-    "ocean-breeze",
-    "royal-indigo",
-    "gold-coast",
-  ],
+  hotels: ["reservation", "cinematic", "safari-lodge", "ocean-breeze", "royal-indigo", "gold-coast"],
+  hotel: ["reservation", "cinematic", "safari-lodge", "ocean-breeze", "royal-indigo", "gold-coast"],
   "home-services": ["concrete", "gadget-lab", "soft-spa"],
   events: ["afro-beat", "neon-market", "midnight-lounge", "lagos-noir"],
 };
@@ -663,9 +404,7 @@ export function templatesForVendor(vendor: Vendor) {
   const categoryTemplates = ids
     .map((id) => templates.find((template) => template.id === id))
     .filter((template): template is StoreTemplate => Boolean(template));
-  return categoryTemplates.length
-    ? categoryTemplates
-    : templatesFor(vendor.type);
+  return categoryTemplates.length ? categoryTemplates : templatesFor(vendor.type);
 }
 
 /** Default storefront a vendor gets before choosing one. */
@@ -677,20 +416,14 @@ export function defaultTemplateFor(vendor: Vendor) {
       : categoryTemplates.find((template) => template.layout === vendor.layout);
   if (byLayout) return byLayout;
   if (categoryTemplates.length) {
-    return categoryTemplates[
-      stableVariantIndex(vendor.slug, categoryTemplates.length)
-    ]!;
+    return categoryTemplates[stableVariantIndex(vendor.slug, categoryTemplates.length)]!;
   }
-  return (
-    templates.find((template) => template.layout === vendor.layout) ??
-    templates[0]!
-  );
+  return templates.find((template) => template.layout === vendor.layout) ?? templates[0]!;
 }
 
 export function templatesFor(type: BusinessType) {
   return [...templates].sort(
-    (a, b) =>
-      Number(b.bestFor.includes(type)) - Number(a.bestFor.includes(type)),
+    (a, b) => Number(b.bestFor.includes(type)) - Number(a.bestFor.includes(type)),
   );
 }
 
