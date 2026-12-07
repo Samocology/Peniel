@@ -12,9 +12,15 @@ export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
       { title: "Checkout - Peniel" },
-      { name: "description", content: "Secure checkout for Peniel marketplace orders." },
+      {
+        name: "description",
+        content: "Secure checkout for Peniel marketplace orders.",
+      },
       { property: "og:title", content: "Checkout - Peniel" },
-      { property: "og:description", content: "Secure checkout for Peniel marketplace orders." },
+      {
+        property: "og:description",
+        content: "Secure checkout for Peniel marketplace orders.",
+      },
     ],
   }),
   component: CheckoutPage,
@@ -22,16 +28,21 @@ export const Route = createFileRoute("/checkout")({
 
 const field =
   "w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none focus:border-primary";
-const label = "mb-1.5 block text-xs font-semibold tracking-wide uppercase text-muted-foreground";
+const label =
+  "mb-1.5 block text-xs font-semibold tracking-wide uppercase text-muted-foreground";
 
 function CheckoutPage() {
   const s = useApp();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
-  const [wallet, setWallet] = useState<{ balanceMinor: number; currency: string } | null>(null);
+  const [wallet, setWallet] = useState<{
+    balanceMinor: number;
+    currency: string;
+  } | null>(null);
   const [useWallet, setUseWallet] = useState(false);
   const idempotencyKey = useRef(
-    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    globalThis.crypto?.randomUUID?.() ??
+      `${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   const cartLines = s.cart;
   const totals = totalsFor(cartLines, s.promo);
@@ -51,13 +62,19 @@ function CheckoutPage() {
   }, []);
 
   const walletBalanceKobo = wallet?.balanceMinor ?? 0;
-  const walletAmountKobo = useWallet ? Math.min(walletBalanceKobo, totals.total * 100) : 0;
+  const walletAmountKobo = useWallet
+    ? Math.min(walletBalanceKobo, totals.total * 100)
+    : 0;
   const payableTotal = totals.total - walletAmountKobo / 100;
 
   const startPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setCheckoutError("");
-    if (cartLines.some((line) => !line.productId || !/^[0-9a-f-]{36}$/i.test(line.productId))) {
+    if (
+      cartLines.some(
+        (line) => !line.productId || !/^[0-9a-f-]{36}$/i.test(line.productId),
+      )
+    ) {
       setCheckoutError(
         "These cart items are demo catalog entries and are not available for real checkout yet.",
       );
@@ -73,7 +90,10 @@ function CheckoutPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           idempotencyKey: idempotencyKey.current,
-          items: cartLines.map((line) => ({ productId: line.productId, quantity: line.qty })),
+          items: cartLines.map((line) => ({
+            productId: line.productId,
+            quantity: line.qty,
+          })),
           delivery: {
             fullName: formData.get("fullName"),
             phone: formData.get("phone"),
@@ -98,7 +118,8 @@ function CheckoutPage() {
       };
       if (!response.ok || !result.ok) {
         setCheckoutError(
-          result.error ?? "Could not start checkout. Your cart has not been charged.",
+          result.error ??
+            "Could not start checkout. Your cart has not been charged.",
         );
         return;
       }
@@ -112,13 +133,20 @@ function CheckoutPage() {
       }
 
       const paymentUrl = new URL(result.data.paymentUrl);
-      if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "checkout.flutterwave.com") {
-        throw new Error("The payment provider returned an unexpected checkout URL.");
+      if (
+        paymentUrl.protocol !== "https:" ||
+        paymentUrl.hostname !== "checkout.flutterwave.com"
+      ) {
+        throw new Error(
+          "The payment provider returned an unexpected checkout URL.",
+        );
       }
       window.location.assign(paymentUrl.toString());
     } catch (error) {
       console.error("Could not start checkout", error);
-      setCheckoutError("Checkout is temporarily unavailable. Your cart has not been charged.");
+      setCheckoutError(
+        "Checkout is temporarily unavailable. Your cart has not been charged.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -142,7 +170,11 @@ function CheckoutPage() {
                 >
                   {i + 1}
                 </span>
-                <span className={i <= 1 ? "font-semibold" : "text-muted-foreground"}>{s}</span>
+                <span
+                  className={i <= 1 ? "font-semibold" : "text-muted-foreground"}
+                >
+                  {s}
+                </span>
                 {i < 3 && <span className="h-px w-6 bg-border" />}
               </span>
             ))}
@@ -153,7 +185,9 @@ function CheckoutPage() {
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-6">
               <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                <h2 className="font-display text-lg font-bold">Customer information</h2>
+                <h2 className="font-display text-lg font-bold">
+                  Customer information
+                </h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div>
                     <span className={label}>Full name</span>
@@ -179,7 +213,12 @@ function CheckoutPage() {
                   </div>
                   <div className="sm:col-span-2">
                     <span className={label}>Email</span>
-                    <input className={field} type="email" value={s.user?.email ?? ""} readOnly />
+                    <input
+                      className={field}
+                      type="email"
+                      value={s.user?.email ?? ""}
+                      readOnly
+                    />
                   </div>
                 </div>
               </section>
@@ -191,7 +230,8 @@ function CheckoutPage() {
                   <span className="text-sm font-semibold">
                     Delivery
                     <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                      Delivery charges are calculated from the live checkout settings.
+                      Delivery charges are calculated from the live checkout
+                      settings.
                     </span>
                   </span>
                 </div>
@@ -208,11 +248,21 @@ function CheckoutPage() {
                   </div>
                   <div>
                     <span className={label}>City</span>
-                    <input className={field} name="city" maxLength={120} required />
+                    <input
+                      className={field}
+                      name="city"
+                      maxLength={120}
+                      required
+                    />
                   </div>
                   <div>
                     <span className={label}>State</span>
-                    <input className={field} name="state" maxLength={120} required />
+                    <input
+                      className={field}
+                      name="state"
+                      maxLength={120}
+                      required
+                    />
                   </div>
                   <div>
                     <span className={label}>Landmark (optional)</span>
@@ -244,13 +294,15 @@ function CheckoutPage() {
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Payments are securely processed by Flutterwave. The server calculates the final
-                  amount from the live catalog.
+                  Payments are securely processed by Flutterwave. The server
+                  calculates the final amount from the live catalog.
                 </p>
                 <div className="mt-4 flex items-center gap-3 rounded-xl border border-primary bg-primary-soft p-4">
                   <CreditCard className="size-4 shrink-0 text-primary" />
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">Flutterwave secure checkout</span>
+                    <span className="block text-sm font-semibold">
+                      Flutterwave secure checkout
+                    </span>
                     <span className="block text-xs text-muted-foreground">
                       Available payment methods are shown by Flutterwave.
                     </span>
@@ -260,7 +312,9 @@ function CheckoutPage() {
                   <div
                     className={[
                       "mt-3 flex items-center gap-3 rounded-xl border p-4",
-                      useWallet ? "border-primary bg-primary-soft" : "border-border bg-muted",
+                      useWallet
+                        ? "border-primary bg-primary-soft"
+                        : "border-border bg-muted",
                     ].join(" ")}
                   >
                     <Wallet className="size-4 shrink-0 text-primary" />
@@ -272,9 +326,12 @@ function CheckoutPage() {
                           onChange={() => setUseWallet((u) => !u)}
                           className="rounded border-primary text-primary bg-transparent"
                         />
-                        <span className="block font-semibold">Use Peniel Wallet</span>
+                        <span className="block font-semibold">
+                          Use Peniel Wallet
+                        </span>
                         <span className="block text-xs text-muted-foreground">
-                          Pay ₦{walletBalanceKobo / 100} from your wallet balance
+                          Pay ₦{walletBalanceKobo / 100} from your wallet
+                          balance
                         </span>
                       </label>
                     </span>
@@ -307,7 +364,9 @@ function CheckoutPage() {
                 <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
                   {[
                     ["Estimated subtotal", totals.subtotal],
-                    ...(totals.discount ? [["Promo discount", -totals.discount]] : []),
+                    ...(totals.discount
+                      ? [["Promo discount", -totals.discount]]
+                      : []),
                     ["Delivery", totals.delivery],
                     ["Platform fee", totals.platformFee],
                     ...(useWallet && walletAmountKobo > 0
@@ -331,10 +390,15 @@ function CheckoutPage() {
                   disabled={isSubmitting || !cartLines.length}
                   className="mt-5 block w-full rounded-xl bg-primary py-3.5 text-center text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {isSubmitting ? "Starting secure checkout…" : "Continue to secure payment"}
+                  {isSubmitting
+                    ? "Starting secure checkout…"
+                    : "Continue to secure payment"}
                 </button>
                 {checkoutError && (
-                  <p role="alert" className="mt-3 text-center text-sm text-destructive">
+                  <p
+                    role="alert"
+                    className="mt-3 text-center text-sm text-destructive"
+                  >
                     {checkoutError}
                   </p>
                 )}
@@ -342,8 +406,8 @@ function CheckoutPage() {
                   <Lock className="size-3.5" /> Secure checkout by Flutterwave
                 </p>
                 <p className="mt-3 text-center text-[11px] text-muted-foreground">
-                  Demo catalog products cannot be purchased until they are added to the live
-                  marketplace.
+                  Demo catalog products cannot be purchased until they are added
+                  to the live marketplace.
                 </p>
               </div>
             </aside>

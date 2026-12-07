@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Minus, Plus, ShieldCheck, ShoppingBasket, Store, Tag, Trash2 } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBasket,
+  Store,
+  Tag,
+  Trash2,
+} from "lucide-react";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { useState } from "react";
@@ -20,7 +28,8 @@ export const Route = createFileRoute("/cart")({
       { property: "og:title", content: "Your cart - Peniel" },
       {
         property: "og:description",
-        content: "Review items from every Peniel business in one cart and check out securely.",
+        content:
+          "Review items from every Peniel business in one cart and check out securely.",
       },
     ],
   }),
@@ -40,13 +49,16 @@ function CartPage() {
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <h1 className="font-display text-3xl font-bold">Your cart</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {cartLines.length} items from {groups.length} businesses · one checkout, one payment
+          {cartLines.length} items from {groups.length} businesses · one
+          checkout, one payment
         </p>
 
         {cartLines.length === 0 ? (
           <div className="mt-10 rounded-3xl border border-dashed border-border p-10 text-center">
             <ShoppingBasket className="mx-auto size-10 text-primary" />
-            <p className="mt-3 font-display text-xl font-bold">Your cart is empty</p>
+            <p className="mt-3 font-display text-xl font-bold">
+              Your cart is empty
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">
               Find something you love from a Peniel business.
             </p>
@@ -64,9 +76,13 @@ function CartPage() {
                 const lines = cartLines.filter((l) => l.vendorSlug === slug);
                 const first = lines[0]!;
                 const cartVendor =
-                  getVendor(slug) ?? s.customVendors?.find((vendor) => vendor.slug === slug);
+                  getVendor(slug) ??
+                  s.customVendors?.find((vendor) => vendor.slug === slug);
                 return (
-                  <div key={slug} className="rounded-2xl border border-border bg-card">
+                  <div
+                    key={slug}
+                    className="rounded-2xl border border-border bg-card"
+                  >
                     <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
                       <div className="flex min-w-0 items-center gap-2">
                         <Store className="size-4 shrink-0 text-primary" />
@@ -100,7 +116,8 @@ function CartPage() {
                                   ...(s.accounts[l.vendorSlug]?.products ?? []),
                                 ].find(
                                   (product) =>
-                                    product.id === l.productId || product.name === l.item,
+                                    product.id === l.productId ||
+                                    product.name === l.item,
                                 )?.images?.[0]
                               }
                               className="size-16 shrink-0 rounded-xl sm:size-18"
@@ -116,7 +133,9 @@ function CartPage() {
                           )}
                           <div className="min-w-0">
                             <p className="font-semibold">{l.item}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{l.meta}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {l.meta}
+                            </p>
                             <div className="mt-3 flex items-center gap-4">
                               <div className="flex items-center gap-3 rounded-lg border border-border px-2 py-1">
                                 <button
@@ -158,7 +177,10 @@ function CartPage() {
                 );
               })}
 
-              <Link to="/marketplace" className="inline-block text-sm font-semibold text-primary">
+              <Link
+                to="/marketplace"
+                className="inline-block text-sm font-semibold text-primary"
+              >
                 ← Continue shopping
               </Link>
             </div>
@@ -166,7 +188,9 @@ function CartPage() {
             <aside className="space-y-4 self-start lg:sticky lg:top-24">
               <div className="overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="border-b border-border px-5 py-4">
-                  <p className="font-display text-lg font-bold">Order summary</p>
+                  <p className="font-display text-lg font-bold">
+                    Order summary
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Prices update as you change quantity
                   </p>
@@ -175,7 +199,9 @@ function CartPage() {
                   <dl className="space-y-2.5 text-sm">
                     {[
                       ["Subtotal", totals.subtotal],
-                      ...(totals.discount ? [[`Promo ${s.promo}`, -totals.discount]] : []),
+                      ...(totals.discount
+                        ? [[`Promo ${s.promo}`, -totals.discount]]
+                        : []),
                       ["Delivery", totals.delivery],
                       ["Platform fee (2%)", totals.platformFee],
                     ].map(([l, v]) => (
@@ -198,7 +224,8 @@ function CartPage() {
                     Proceed to checkout
                   </Link>
                   <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                    <ShieldCheck className="size-3.5 text-success" /> Secured by Peniel Pay
+                    <ShieldCheck className="size-3.5 text-success" /> Secured by
+                    Peniel Pay
                   </p>
                 </div>
               </div>
@@ -230,7 +257,8 @@ function CartPage() {
               <div className="rounded-2xl border border-primary/20 bg-primary-soft p-5 text-sm">
                 <p className="font-semibold">One cart, many businesses</p>
                 <p className="mt-1 text-muted-foreground">
-                  Each business is paid separately after fulfilment. You only make one payment.
+                  Each business is paid separately after fulfilment. You only
+                  make one payment.
                 </p>
               </div>
             </aside>

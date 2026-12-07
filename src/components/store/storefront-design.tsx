@@ -36,9 +36,17 @@ export function StorefrontDesign({
   if (layout === "reservation") return <ReservationStore vendor={vendor} />;
   if (layout === "grid") {
     return (
-      <ComposedStore vendor={vendor} tpl={{ ...template, hero: "poster", catalog: "board" }} />
+      <ComposedStore
+        vendor={vendor}
+        tpl={{ ...template, hero: "poster", catalog: "board" }}
+      />
     );
   }
 
-  return <ComposedStore vendor={vendor} tpl={{ ...template, hero: "poster", catalog: "bento" }} />;
+  return (
+    <ComposedStore
+      vendor={vendor}
+      tpl={{ ...template, hero: "poster", catalog: "bento" }}
+    />
+  );
 }

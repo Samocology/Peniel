@@ -123,7 +123,11 @@ export function StoreTopBar({
             ) : (
               <span
                 className="grid size-9 shrink-0 place-items-center rounded-full text-[10px] font-bold"
-                style={{ background: t.accent, color: t.accentInk, fontFamily: t.heading }}
+                style={{
+                  background: t.accent,
+                  color: t.accentInk,
+                  fontFamily: t.heading,
+                }}
               >
                 {vendor.monogram}
               </span>
@@ -139,7 +143,10 @@ export function StoreTopBar({
           </div>
         </div>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Store navigation">
+        <nav
+          className="hidden items-center gap-1 lg:flex"
+          aria-label="Store navigation"
+        >
           {navItems.map((item) => (
             <button
               key={item.label}
@@ -166,7 +173,9 @@ export function StoreTopBar({
             style={{ borderColor: t.line, background: t.soft }}
           >
             <MessageCircle className="size-4" strokeWidth={1.8} />
-            <span className="ml-1.5 hidden text-[10px] font-semibold sm:inline">Chat</span>
+            <span className="ml-1.5 hidden text-[10px] font-semibold sm:inline">
+              Chat
+            </span>
           </Link>
           <button
             type="button"
@@ -176,13 +185,17 @@ export function StoreTopBar({
             style={{ borderColor: t.line, background: t.soft }}
           >
             <Share2 className="size-4" strokeWidth={1.8} />
-            <span className="ml-1.5 hidden text-[10px] font-semibold md:inline">Share</span>
+            <span className="ml-1.5 hidden text-[10px] font-semibold md:inline">
+              Share
+            </span>
           </button>
           <button
             type="button"
             onClick={() => {
               app.toggleFavorite(vendor.slug);
-              toast.success(saved ? "Removed from favourites" : "Saved to favourites");
+              toast.success(
+                saved ? "Removed from favourites" : "Saved to favourites",
+              );
             }}
             aria-label={saved ? "Remove from favourites" : "Save store"}
             className="store-topbar-action inline-flex size-9 items-center justify-center rounded-full border transition hover:-translate-y-0.5 sm:w-auto sm:px-3"
@@ -192,7 +205,10 @@ export function StoreTopBar({
               color: saved ? t.accent : t.ink,
             }}
           >
-            <Heart className={`size-4 ${saved ? "fill-current" : ""}`} strokeWidth={1.8} />
+            <Heart
+              className={`size-4 ${saved ? "fill-current" : ""}`}
+              strokeWidth={1.8}
+            />
             <span className="ml-1.5 hidden text-[10px] font-semibold md:inline">
               {saved ? "Saved" : "Save"}
             </span>
@@ -253,7 +269,10 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
             )}
 
             <div>
-              <p className="text-lg font-semibold tracking-tight" style={{ fontFamily: t.heading }}>
+              <p
+                className="text-lg font-semibold tracking-tight"
+                style={{ fontFamily: t.heading }}
+              >
                 {vendor.name}
               </p>
 
@@ -263,7 +282,9 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
             </div>
           </div>
 
-          <p className="mt-5 max-w-sm text-sm leading-7 opacity-60">{vendor.about}</p>
+          <p className="mt-5 max-w-sm text-sm leading-7 opacity-60">
+            {vendor.about}
+          </p>
 
           <div className="mt-5">
             <StoreBadges vendor={vendor} />
@@ -290,7 +311,9 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
             <span>{vendor.location}</span>
           </div>
 
-          <p className="mt-3 pl-9 text-xs leading-6 opacity-55">{vendor.hours}</p>
+          <p className="mt-3 pl-9 text-xs leading-6 opacity-55">
+            {vendor.hours}
+          </p>
         </div>
 
         {/* Contact */}
@@ -309,7 +332,8 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
           </Link>
 
           <p className="mt-3 max-w-xs text-xs leading-6 opacity-50">
-            Your contact details stay private on Peniel. All conversations are protected.
+            Your contact details stay private on Peniel. All conversations are
+            protected.
           </p>
         </div>
       </div>
@@ -358,7 +382,9 @@ export function StoreBadges({ vendor }: { vendor: Vendor }) {
 
         <span className="tabular-nums">{vendor.rating}</span>
 
-        <span className="font-normal opacity-50">({vendor.reviews} reviews)</span>
+        <span className="font-normal opacity-50">
+          ({vendor.reviews} reviews)
+        </span>
       </span>
 
       <span className="hidden text-xs opacity-25 sm:inline">·</span>
@@ -370,7 +396,13 @@ export function StoreBadges({ vendor }: { vendor: Vendor }) {
 
 /* ───────────────────────── Group Tabs ───────────────────────── */
 
-export function GroupTabs({ vendor, active = 0 }: { vendor: Vendor; active?: number }) {
+export function GroupTabs({
+  vendor,
+  active = 0,
+}: {
+  vendor: Vendor;
+  active?: number;
+}) {
   const t = vendor.theme;
 
   return (
@@ -468,7 +500,9 @@ export function ItemArt({
     return (
       <div
         role="img"
-        aria-label={label ? `${label} image unavailable` : "Product image unavailable"}
+        aria-label={
+          label ? `${label} image unavailable` : "Product image unavailable"
+        }
         className={
           "store-image-placeholder flex items-center justify-center overflow-hidden " +
           (className ?? "")
@@ -497,7 +531,9 @@ export function ItemArt({
       src={src}
       alt={label ?? `${vendor.name} product`}
       loading="lazy"
-      className={"store-item-image block size-full object-cover " + (className ?? "")}
+      className={
+        "store-item-image block size-full object-cover " + (className ?? "")
+      }
       style={{ borderRadius: vendor.theme.radius }}
       onError={() => setFailedSrc(src ?? null)}
     />
@@ -508,7 +544,10 @@ export function ItemArt({
 
 export function Price({ value, vendor }: { value: number; vendor: Vendor }) {
   return (
-    <span className="text-[15px] font-semibold tabular-nums" style={{ color: vendor.theme.accent }}>
+    <span
+      className="text-[15px] font-semibold tabular-nums"
+      style={{ color: vendor.theme.accent }}
+    >
       {naira(value)}
     </span>
   );

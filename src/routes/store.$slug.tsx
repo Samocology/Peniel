@@ -20,7 +20,10 @@ const loadStorefront = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
     try {
-      const endpoint = new URL(`/api/vendors?slug=${encodeURIComponent(slug)}`, getRequest().url);
+      const endpoint = new URL(
+        `/api/vendors?slug=${encodeURIComponent(slug)}`,
+        getRequest().url,
+      );
       const response = await fetch(endpoint, {
         credentials: "same-origin",
         cache: "no-store",
@@ -54,10 +57,12 @@ function lookupStorefrontVendor(slug: string) {
   storefrontLookups.set(slug, request);
   void request.then(
     () => {
-      if (storefrontLookups.get(slug) === request) storefrontLookups.delete(slug);
+      if (storefrontLookups.get(slug) === request)
+        storefrontLookups.delete(slug);
     },
     () => {
-      if (storefrontLookups.get(slug) === request) storefrontLookups.delete(slug);
+      if (storefrontLookups.get(slug) === request)
+        storefrontLookups.delete(slug);
     },
   );
   return request;
@@ -154,7 +159,10 @@ export const Route = createFileRoute("/store/$slug")({
   head: ({ loaderData }) => {
     if (!loaderData?.vendor) {
       return {
-        meta: [{ title: "Store unavailable - Peniel" }, { name: "robots", content: "noindex" }],
+        meta: [
+          { title: "Store unavailable - Peniel" },
+          { name: "robots", content: "noindex" },
+        ],
       };
     }
     const v = loaderData.vendor;
@@ -201,7 +209,8 @@ function StorePage() {
       })
       .catch((error: unknown) => {
         console.error("Could not verify storefront from the browser:", error);
-        if (!cancelled) setClientLookup({ vendor: null, status: "service_error" });
+        if (!cancelled)
+          setClientLookup({ vendor: null, status: "service_error" });
       });
 
     return () => {
@@ -210,7 +219,9 @@ function StorePage() {
   }, [baseFromLoader, clientLookup, slug]);
 
   const storeBase = baseFromLoader ?? clientLookup?.vendor ?? null;
-  const resolvedStatus = baseFromLoader ? status : (clientLookup?.status ?? "loading");
+  const resolvedStatus = baseFromLoader
+    ? status
+    : (clientLookup?.status ?? "loading");
 
   if (resolvedStatus === "loading") {
     return <StoreSkeleton slug={slug} previewTemplateId={previewId} />;
@@ -219,12 +230,18 @@ function StorePage() {
   // Temporary backend/API failure → retry experience (never demo data).
   if (resolvedStatus === "service_error") {
     return (
-      <div className="min-h-screen" style={{ background: "#ffffff", color: "#111827" }}>
+      <div
+        className="min-h-screen"
+        style={{ background: "#ffffff", color: "#111827" }}
+      >
         <StoreTopBar vendor={getUnavailableVendor(slug)} mode="standard" />
         <main className="mx-auto max-w-2xl px-4 py-24 text-center">
-          <h1 className="text-2xl font-bold">We couldn’t load this storefront</h1>
+          <h1 className="text-2xl font-bold">
+            We couldn’t load this storefront
+          </h1>
           <p className="mt-3 text-sm opacity-60">
-            The service is temporarily unavailable. Please try again in a moment.
+            The service is temporarily unavailable. Please try again in a
+            moment.
           </p>
           <button
             type="button"
@@ -241,11 +258,16 @@ function StorePage() {
   // Genuine missing vendor (deleted / never existed) or local-store fallback.
   if (!storeBase) {
     return (
-      <div className="min-h-screen" style={{ background: "#ffffff", color: "#111827" }}>
+      <div
+        className="min-h-screen"
+        style={{ background: "#ffffff", color: "#111827" }}
+      >
         <StoreTopBar vendor={getUnavailableVendor(slug)} mode="standard" />
         <main className="mx-auto max-w-2xl px-4 py-24 text-center">
           <h1 className="text-2xl font-bold">Store unavailable</h1>
-          <p className="mt-3 text-sm opacity-60">This storefront could not be found.</p>
+          <p className="mt-3 text-sm opacity-60">
+            This storefront could not be found.
+          </p>
         </main>
       </div>
     );
@@ -275,20 +297,30 @@ function StorePage() {
 
   const L = tpl.layout ?? storeBase.layout;
   const topBarMode =
-    tpl.kind === "composed" ? "standard" : L === "reservation" ? "hotel" : "standard";
+    tpl.kind === "composed"
+      ? "standard"
+      : L === "reservation"
+        ? "hotel"
+        : "standard";
   const usesReservationLayout = tpl.kind === "signature" && L === "reservation";
   return (
-    <div className="min-h-screen" style={{ background: vendor.theme.bg, color: vendor.theme.ink }}>
+    <div
+      className="min-h-screen"
+      style={{ background: vendor.theme.bg, color: vendor.theme.ink }}
+    >
       {previewId && (
         <div className="bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground">
-          Previewing “{tpl.name}” design - choose it in onboarding or Store settings
+          Previewing “{tpl.name}” design - choose it in onboarding or Store
+          settings
         </div>
       )}
       <StoreTopBar vendor={vendor} mode={topBarMode} />
       {!published ? (
         <main className="mx-auto max-w-2xl px-4 py-24 text-center">
           <h1 className="text-2xl font-bold">This storefront is unavailable</h1>
-          <p className="mt-3 text-sm opacity-70">The business has not published its storefront.</p>
+          <p className="mt-3 text-sm opacity-70">
+            The business has not published its storefront.
+          </p>
         </main>
       ) : (
         <>
@@ -296,7 +328,10 @@ function StorePage() {
             <div className="mx-auto mt-20 max-w-6xl px-4 sm:px-6">
               <p
                 className="rounded-xl border px-4 py-3 text-center text-sm font-medium"
-                style={{ borderColor: vendor.theme.line, background: vendor.theme.soft }}
+                style={{
+                  borderColor: vendor.theme.line,
+                  background: vendor.theme.soft,
+                }}
               >
                 {paused
                   ? `${vendor.name} has temporarily paused this storefront.`
@@ -307,7 +342,7 @@ function StorePage() {
           <StorefrontDesign vendor={vendor} template={tpl} />
         </>
       )}
-      {usesReservationLayout && <StoreFooter vendor={vendor} />}
+      {tpl.kind === "signature" && <StoreFooter vendor={vendor} />}
     </div>
   );
 }
