@@ -8,6 +8,9 @@ import {
   Share2,
   ShoppingBag,
   Star,
+  MapPin,
+  Clock,
+  ArrowUpRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { app, useApp } from "@/lib/peniel-store";
@@ -93,25 +96,26 @@ export function StoreTopBar({
 
   return (
     <header
-      className="store-topbar fixed inset-x-0 top-0 z-50 border-b backdrop-blur-2xl"
+      className="store-topbar fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-300"
       style={{
-        background: `${t.bg}ed`,
-        borderColor: t.line,
+        background: `${t.bg}e6`,
+        borderColor: `${t.line}80`,
         color: t.ink,
         paddingTop: "env(safe-area-inset-top, 0px)",
-        boxShadow: "0 8px 32px -24px rgba(0,0,0,.32)",
       }}
     >
-      <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
+        {/* Left: Brand & Back */}
         <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/marketplace"
             aria-label="Back to marketplace"
-            className="grid size-9 shrink-0 place-items-center rounded-full border transition hover:-translate-x-0.5"
-            style={{ borderColor: t.line, background: t.soft }}
+            className="grid size-9 shrink-0 place-items-center rounded-full border transition-all hover:-translate-x-0.5 hover:bg-black/5"
+            style={{ borderColor: t.line, background: "transparent" }}
           >
             <ChevronLeft className="size-4" strokeWidth={2} />
           </Link>
+          
           <div className="flex min-w-0 items-center gap-2.5">
             {vendor.logo ? (
               <img
@@ -122,34 +126,38 @@ export function StoreTopBar({
               />
             ) : (
               <span
-                className="grid size-9 shrink-0 place-items-center rounded-full text-[10px] font-bold"
+                className="grid size-9 shrink-0 place-items-center rounded-full text-[11px] font-bold"
                 style={{ background: t.accent, color: t.accentInk, fontFamily: t.heading }}
               >
                 {vendor.monogram}
               </span>
             )}
-            <span className="min-w-0">
-              <span className="block truncate text-xs font-bold tracking-tight sm:text-sm">
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-[13px] font-bold tracking-tight sm:text-sm">
                 {vendor.name}
               </span>
-              <span className="hidden text-[9px] font-semibold uppercase tracking-[0.16em] opacity-45 sm:block">
+              <span className="truncate text-[9px] font-semibold uppercase tracking-[0.16em] opacity-50">
                 {vendor.categoryLabel}
               </span>
-            </span>
+            </div>
           </div>
         </div>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Store navigation">
+        {/* Center: Navigation (Desktop) */}
+        <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Store navigation">
           {navItems.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => handleJump(item.target)}
-              className="rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-[0.12em] transition-all duration-200 hover:opacity-100"
+              className={[
+                "rounded-full px-4 py-2 text-[11px] font-bold tracking-wide transition-all duration-200",
+                item.active ? "shadow-sm" : "hover:bg-black/5 opacity-60 hover:opacity-100"
+              ].join(" ")}
               style={
                 item.active
-                  ? { background: t.accent, color: t.accentInk }
-                  : { color: t.ink, opacity: 0.56 }
+                  ? { background: t.ink, color: t.bg }
+                  : { color: t.ink }
               }
             >
               {item.label}
@@ -157,27 +165,30 @@ export function StoreTopBar({
           ))}
         </nav>
 
-        <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+        {/* Right: Actions */}
+        <div className="flex items-center justify-end gap-2">
           <Link
             to="/messages"
             search={{ v: vendor.slug }}
             aria-label="Chat with store"
-            className="store-topbar-action inline-flex size-9 items-center justify-center rounded-full border transition hover:-translate-y-0.5 sm:w-auto sm:px-3"
-            style={{ borderColor: t.line, background: t.soft }}
+            className="inline-flex size-9 items-center justify-center rounded-full border transition-all hover:bg-black/5 sm:w-auto sm:px-3.5"
+            style={{ borderColor: t.line }}
           >
             <MessageCircle className="size-4" strokeWidth={1.8} />
-            <span className="ml-1.5 hidden text-[10px] font-semibold sm:inline">Chat</span>
+            <span className="ml-1.5 hidden text-[11px] font-semibold sm:inline">Chat</span>
           </Link>
+          
           <button
             type="button"
             onClick={share}
             aria-label="Share store"
-            className="store-topbar-action hidden size-9 items-center justify-center rounded-full border transition hover:-translate-y-0.5 sm:inline-flex sm:w-auto sm:px-3"
-            style={{ borderColor: t.line, background: t.soft }}
+            className="hidden size-9 items-center justify-center rounded-full border transition-all hover:bg-black/5 sm:inline-flex sm:w-auto sm:px-3.5"
+            style={{ borderColor: t.line }}
           >
             <Share2 className="size-4" strokeWidth={1.8} />
-            <span className="ml-1.5 hidden text-[10px] font-semibold md:inline">Share</span>
+            <span className="ml-1.5 hidden text-[11px] font-semibold md:inline">Share</span>
           </button>
+
           <button
             type="button"
             onClick={() => {
@@ -185,25 +196,26 @@ export function StoreTopBar({
               toast.success(saved ? "Removed from favourites" : "Saved to favourites");
             }}
             aria-label={saved ? "Remove from favourites" : "Save store"}
-            className="store-topbar-action inline-flex size-9 items-center justify-center rounded-full border transition hover:-translate-y-0.5 sm:w-auto sm:px-3"
+            className="inline-flex size-9 items-center justify-center rounded-full border transition-all hover:bg-black/5 sm:w-auto sm:px-3.5"
             style={{
               borderColor: saved ? t.accent : t.line,
-              background: saved ? `${t.accent}18` : t.soft,
+              background: saved ? `${t.accent}10` : "transparent",
               color: saved ? t.accent : t.ink,
             }}
           >
             <Heart className={`size-4 ${saved ? "fill-current" : ""}`} strokeWidth={1.8} />
-            <span className="ml-1.5 hidden text-[10px] font-semibold md:inline">
+            <span className="ml-1.5 hidden text-[11px] font-semibold md:inline">
               {saved ? "Saved" : "Save"}
             </span>
           </button>
+
           <Link
             to="/cart"
             aria-label={`Shopping bag, ${count} items`}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-full px-3 text-[10px] font-bold transition hover:-translate-y-0.5 sm:px-4"
+            className="ml-1 inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-[11px] font-bold transition-transform hover:scale-105 active:scale-95"
             style={{ background: t.accent, color: t.accentInk }}
           >
-            <ShoppingBag className="size-4" strokeWidth={2} />
+            <ShoppingBag className="size-4" strokeWidth={2.2} />
             <span className="tabular-nums">{count}</span>
           </Link>
         </div>
@@ -218,6 +230,7 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
   const t = vendor.theme;
   const { user } = useApp();
   if (user) return null;
+  
   return (
     <footer
       id="visit"
@@ -228,9 +241,9 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
         background: t.bg,
       }}
     >
-      <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-12 md:py-16 lg:px-10">
+      <div className="mx-auto grid max-w-[1440px] gap-12 px-6 py-16 sm:px-8 md:grid-cols-12 lg:px-10">
         {/* Brand */}
-        <div className="md:col-span-5">
+        <div className="md:col-span-5 lg:col-span-4">
           <div className="flex items-center gap-3">
             {vendor.logo ? (
               <img
@@ -242,84 +255,74 @@ export function StoreFooter({ vendor }: { vendor: Vendor }) {
               <span
                 className="grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold"
                 style={{
-                  background: t.soft,
-                  color: t.accent,
-                  border: `1px solid ${t.line}`,
+                  background: t.accent,
+                  color: t.accentInk,
                   fontFamily: t.heading,
                 }}
               >
                 {vendor.monogram}
               </span>
             )}
-
             <div>
-              <p className="text-lg font-semibold tracking-tight" style={{ fontFamily: t.heading }}>
+              <p className="text-lg font-bold tracking-tight" style={{ fontFamily: t.heading }}>
                 {vendor.name}
               </p>
-
-              <p className="mt-0.5 text-[9px] uppercase tracking-[0.17em] opacity-45">
-                Official Peniel store
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] opacity-50">
+                Official Peniel Store
               </p>
             </div>
           </div>
 
-          <p className="mt-5 max-w-sm text-sm leading-7 opacity-60">{vendor.about}</p>
+          <p className="mt-6 max-w-sm text-[13px] leading-7 opacity-60">
+            {vendor.about}
+          </p>
 
-          <div className="mt-5">
+          <div className="mt-6">
             <StoreBadges vendor={vendor} />
           </div>
         </div>
 
         {/* Location */}
-        <div className="md:col-span-3">
-          <p className="mb-4 text-[9px] font-semibold uppercase tracking-[0.2em] opacity-45">
-            Find us
+        <div className="md:col-span-3 lg:col-span-3 lg:col-start-7">
+          <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.2em] opacity-40">
+            Find Us
           </p>
-
-          <div className="flex items-start gap-2.5 text-sm leading-7 opacity-75">
-            <span
-              className="mt-1 grid size-7 shrink-0 place-items-center rounded-full"
-              style={{
-                background: t.soft,
-                color: t.accent,
-              }}
-            >
-              <span className="text-xs">⌖</span>
-            </span>
-
+          <div className="flex items-start gap-3 text-sm leading-6 opacity-75">
+            <MapPin className="mt-0.5 size-4 shrink-0" style={{ color: t.accent }} />
             <span>{vendor.location}</span>
           </div>
-
-          <p className="mt-3 pl-9 text-xs leading-6 opacity-55">{vendor.hours}</p>
+          <div className="mt-3 flex items-start gap-3 text-sm leading-6 opacity-75">
+            <Clock className="mt-0.5 size-4 shrink-0" style={{ color: t.accent }} />
+            <span>{vendor.hours}</span>
+          </div>
         </div>
 
         {/* Contact */}
-        <div className="md:col-span-4">
-          <p className="mb-4 text-[9px] font-semibold uppercase tracking-[0.2em] opacity-45">
-            Get in touch
+        <div className="md:col-span-4 lg:col-span-3">
+          <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.2em] opacity-40">
+            Get in Touch
           </p>
-
           <Link
             to="/messages"
             search={{ v: vendor.slug }}
-            className="inline-flex items-center gap-2.5 text-sm font-semibold transition-opacity hover:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full px-5 text-xs font-semibold transition-opacity hover:opacity-80"
+            style={{ background: t.soft, color: t.ink }}
           >
             <MessageCircle className="size-4" style={{ color: t.accent }} />
-            Chat with {vendor.name}
+            Chat with us
+            <ArrowUpRight className="size-3.5 opacity-50" />
           </Link>
-
-          <p className="mt-3 max-w-xs text-xs leading-6 opacity-50">
-            Your contact details stay private on Peniel. All conversations are protected.
+          <p className="mt-4 max-w-xs text-[11px] leading-6 opacity-45">
+            Your contact details stay private. All conversations are protected by Peniel.
           </p>
         </div>
       </div>
 
       <div className="border-t" style={{ borderColor: t.line }}>
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-5 text-[10px] opacity-50 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <p>© 2026 {vendor.name}. All rights reserved.</p>
-
-          <Link to="/" className="transition-opacity hover:opacity-100">
-            Powered by Peniel · Payments secured by Peniel Pay
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-6 py-6 text-[11px] font-medium opacity-50 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+          <p>© {new Date().getFullYear()} {vendor.name}. All rights reserved.</p>
+          <Link to="/" className="transition-opacity hover:opacity-100 flex items-center gap-1.5">
+            Powered by Peniel <span className="size-1 rounded-full bg-current" /> Secured by Peniel Pay
           </Link>
         </div>
       </div>
@@ -333,37 +336,35 @@ export function StoreBadges({ vendor }: { vendor: Vendor }) {
   const t = vendor.theme;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="flex flex-wrap items-center gap-2.5">
       {vendor.verified && (
         <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-semibold"
-          style={{
-            background: `${t.accent}14`,
-            color: t.accent,
-          }}
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider"
+          style={{ background: `${t.accent}12`, color: t.accent }}
         >
-          <BadgeCheck className="size-3.5" strokeWidth={2.2} />
+          <BadgeCheck className="size-3.5" strokeWidth={2.5} />
           Verified
         </span>
       )}
 
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-        <Star
-          className="size-3.5"
-          style={{
-            color: t.accent,
-            fill: t.accent,
-          }}
-        />
-
+      <span 
+        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold"
+        style={{ borderColor: t.line, background: t.bg }}
+      >
+        <Star className="size-3.5" style={{ color: "#F59E0B", fill: "#F59E0B" }} />
         <span className="tabular-nums">{vendor.rating}</span>
-
-        <span className="font-normal opacity-50">({vendor.reviews} reviews)</span>
+        <span className="font-normal opacity-50">({vendor.reviews})</span>
       </span>
 
-      <span className="hidden text-xs opacity-25 sm:inline">·</span>
-
-      <span className="text-[11px] opacity-55">{vendor.orders}</span>
+      {vendor.orders && !/^new on peniel$/i.test(vendor.orders) && (
+        <span 
+          className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold sm:inline-flex"
+          style={{ borderColor: t.line, background: t.bg }}
+        >
+          <Package className="size-3.5 opacity-50" />
+          {vendor.orders}
+        </span>
+      )}
     </div>
   );
 }
@@ -374,24 +375,18 @@ export function GroupTabs({ vendor, active = 0 }: { vendor: Vendor; active?: num
   const t = vendor.theme;
 
   return (
-    <div className="hide-scrollbar flex gap-2 overflow-x-auto pb-2">
+    <div className="hide-scrollbar flex gap-2 overflow-x-auto pb-2 sm:pb-0">
       {vendor.groups.map((g, i) => (
         <span
           key={g}
-          className="shrink-0 cursor-pointer rounded-full border px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] whitespace-nowrap transition-all duration-200"
+          className={[
+            "shrink-0 cursor-pointer rounded-full px-5 py-2.5 text-[11px] font-bold tracking-wide whitespace-nowrap transition-all duration-200",
+            i === active ? "shadow-sm" : "border hover:bg-black/5"
+          ].join(" ")}
           style={
             i === active
-              ? {
-                  background: t.accent,
-                  color: t.accentInk,
-                  borderColor: t.accent,
-                }
-              : {
-                  borderColor: t.line,
-                  background: t.soft,
-                  color: t.ink,
-                  opacity: 0.7,
-                }
+              ? { background: t.ink, color: t.bg, border: `1px solid ${t.ink}` }
+              : { borderColor: t.line, background: "transparent", color: t.ink, opacity: 0.6 }
           }
         >
           {g}
@@ -448,6 +443,7 @@ export function ItemArt({
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const isDemoVendor = !!getVendor(vendor.slug);
+  
   const images: Record<Vendor["type"], string[]> = {
     restaurant: [restaurantItem1, restaurantItem2],
     "fresh-food": [freshFoodItem1, freshFoodItem2],
@@ -457,10 +453,12 @@ export function ItemArt({
     hotel: [hotelItem],
     electronics: [coverTech],
   };
+  
   const gallery = images[vendor.type];
   const fallbackImage = isDemoVendor
     ? (gallery[Math.abs(seed) % gallery.length] ?? vendor.cover)
     : undefined;
+    
   const src = image || fallbackImage;
   const showImage = Boolean(src) && failedSrc !== src;
 
@@ -470,20 +468,16 @@ export function ItemArt({
         role="img"
         aria-label={label ? `${label} image unavailable` : "Product image unavailable"}
         className={
-          "store-image-placeholder flex items-center justify-center overflow-hidden " +
+          "flex items-center justify-center overflow-hidden bg-black/5 " +
           (className ?? "")
         }
-        style={{
-          borderRadius: vendor.theme.radius,
-          background: `linear-gradient(145deg, ${vendor.theme.soft}, ${vendor.theme.accent}12)`,
-        }}
+        style={{ borderRadius: vendor.theme.radius }}
       >
         <span
-          className="grid size-12 place-items-center rounded-2xl border"
+          className="grid size-12 place-items-center rounded-2xl border bg-white/50 backdrop-blur-sm"
           style={{
             color: vendor.theme.accent,
-            borderColor: `${vendor.theme.accent}24`,
-            background: `${vendor.theme.bg}b8`,
+            borderColor: `${vendor.theme.accent}20`,
           }}
         >
           <Package className="size-5" strokeWidth={1.5} />
@@ -497,7 +491,7 @@ export function ItemArt({
       src={src}
       alt={label ?? `${vendor.name} product`}
       loading="lazy"
-      className={"store-item-image block size-full object-cover " + (className ?? "")}
+      className={"block size-full object-cover " + (className ?? "")}
       style={{ borderRadius: vendor.theme.radius }}
       onError={() => setFailedSrc(src ?? null)}
     />
@@ -508,7 +502,7 @@ export function ItemArt({
 
 export function Price({ value, vendor }: { value: number; vendor: Vendor }) {
   return (
-    <span className="text-[15px] font-semibold tabular-nums" style={{ color: vendor.theme.accent }}>
+    <span className="text-[15px] font-bold tabular-nums tracking-tight" style={{ color: vendor.theme.accent }}>
       {naira(value)}
     </span>
   );

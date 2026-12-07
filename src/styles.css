@@ -279,7 +279,10 @@
   text-transform: uppercase;
 }
 
-/* Storefront presentation layer — scoped to public store experiences. */
+/* ═══════════════════════════════════════════════════════════════════════
+   STOREFRONT PRESENTATION LAYER (Scoped to public store experiences)
+   ═══════════════════════════════════════════════════════════════════════ */
+
 .storefront-page,
 .storefront-product-page {
   isolation: isolate;
@@ -287,15 +290,17 @@
   min-width: 0;
 }
 
+/* Topbar Glassmorphism */
 .store-topbar {
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
 }
 
 .store-topbar-action {
   min-width: 2.25rem;
 }
 
+/* Hero Typography Standards */
 .store-hero {
   position: relative;
 }
@@ -308,6 +313,7 @@
   text-wrap: pretty;
 }
 
+/* Banner specific adjustments */
 .store-hero-banner {
   display: flex;
   flex-direction: column;
@@ -318,17 +324,20 @@
   object-position: center;
 }
 
+/* Elevated media containers */
 .store-hero-centered > .group,
 .store-hero-magazine .group,
 .store-hero-minimal .group {
   box-shadow: 0 24px 70px -42px rgba(0, 0, 0, 0.38);
 }
 
+/* Premium Product Card */
 .store-product-card {
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.035),
-    0 12px 30px -24px rgba(0, 0, 0, 0.2);
+    0 1px 3px rgba(0, 0, 0, 0.02),
+    0 12px 30px -24px rgba(0, 0, 0, 0.15);
   transform: translateZ(0);
+  will-change: transform, box-shadow;
 }
 
 .store-product-card:focus-visible,
@@ -343,9 +352,10 @@
   isolation: isolate;
 }
 
+/* Smooth Image Scaling */
 .store-item-image {
   transition:
-    transform 0.65s cubic-bezier(0.2, 0.75, 0.25, 1),
+    transform 0.7s cubic-bezier(0.2, 0.75, 0.25, 1),
     filter 0.3s ease;
 }
 
@@ -359,8 +369,9 @@
   overflow: hidden;
 }
 
+/* Category Specific Hover Effects */
 .store-category-food .store-product-card:hover .store-item-image {
-  filter: saturate(1.08);
+  filter: saturate(1.1);
 }
 
 .store-category-fashion .store-product-card .store-product-copy {
@@ -375,6 +386,7 @@
   box-shadow: 0 8px 28px -24px rgba(20, 35, 65, 0.35);
 }
 
+/* Footer standards */
 .store-brand-story {
   position: relative;
 }
@@ -389,6 +401,7 @@
   text-underline-offset: 4px;
 }
 
+/* Mobile Fixes */
 @media (max-width: 420px) {
   .store-topbar .store-topbar-action {
     min-width: 2.15rem;
@@ -407,6 +420,7 @@
   }
 }
 
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
   .storefront-page *,
   .storefront-product-page * {
@@ -522,6 +536,7 @@
   }
 }
 
+/* Marquee Animation */
 .store-marquee-track {
   display: flex;
   width: max-content;

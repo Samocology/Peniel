@@ -152,7 +152,7 @@ function ProductPage() {
     const refreshReviews = () => {
       const currentRequestId = ++requestId;
       void reviewsApi
-        .vendor(vendor.id)
+        .vendor(vendor.id!)
         .then((result) => {
           if (active && currentRequestId === requestId && result.ok) {
             setLiveReviews(result.data.filter((review) => review.moderation_status === "published"));
@@ -364,7 +364,7 @@ function ProductPage() {
   return (
     <div className="min-h-screen" style={{ background: t.bg, color: t.ink }}>
       <StoreTopBar vendor={vendor} />
-      <main className="mx-auto max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 sm:pb-16 lg:px-10 lg:pt-8">
+      <main className="mx-auto max-w-[1320px] px-4 pb-28 pt-4 sm:px-6 sm:pb-16 lg:px-10 lg:pt-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/store/$slug"
@@ -378,7 +378,7 @@ function ProductPage() {
           </span>
         </div>
 
-        <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(420px,.92fr)] lg:gap-14 xl:gap-20">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(420px,.92fr)] lg:gap-14 xl:gap-20">
           <div className="min-w-0 lg:sticky lg:top-6">
             <div
               className="overflow-hidden border"
@@ -392,12 +392,12 @@ function ProductPage() {
                 vendor={vendor}
                 seed={3}
                 image={activeProductImage}
-                className="aspect-[1/1] w-full sm:aspect-[1.08/1] lg:aspect-[1/1] xl:aspect-[1.08/1]"
+                className="aspect-[1/1] w-full sm:aspect-[4/5] lg:aspect-[1/1] object-cover"
                 label={product.name}
               />
             </div>
             {images.length > 1 && (
-              <div className="mt-3 grid grid-cols-5 gap-3">
+              <div className="mt-4 grid grid-cols-5 gap-3">
                 {images.slice(0, 5).map((image, index) => (
                   <button
                     key={`${image}-${index}`}
@@ -414,36 +414,17 @@ function ProductPage() {
                       vendor={vendor}
                       seed={index}
                       image={image}
-                      className="aspect-square w-full"
+                      className="aspect-square w-full object-cover"
                     />
                   </button>
                 ))}
               </div>
             )}
-            <div className="mt-5 hidden grid-cols-3 gap-3 lg:grid">
-              {[
-                [ShieldCheck, "Secure checkout", "Protected payments"],
-                [Truck, "Delivery options", vendor.delivery || "See checkout for details"],
-                [
-                  CheckCircle2,
-                  "Trusted storefront",
-                  vendor.verified ? "Verified on Peniel" : "Seller information available",
-                ],
-              ].map(([Icon, title, detail], index) => {
-                const I = Icon as typeof ShieldCheck;
-                return (
-                  <div
-                    key={index}
-                    className="border p-4"
-                    style={{ borderColor: t.line, borderRadius: t.radius }}
-                  >
-                    <I className="size-5" style={{ color: t.accent }} />
-                    <p className="mt-3 text-xs font-semibold">{title as string}</p>
-                    <p className="mt-1 text-[11px] leading-5 opacity-60">{detail as string}</p>
-                  </div>
-                );
-              })}
-            </div>
+            {images.length > 1 && (
+              <p className="mt-3 text-[10px] text-center opacity-50">
+                {images.length} images
+              </p>
+            )}
           </div>
 
           <section className="min-w-0">
@@ -461,7 +442,7 @@ function ProductPage() {
               )}
             </div>
             <h1
-              className="mt-3 max-w-2xl text-[2rem] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-4xl xl:text-[2.75rem]"
+              className="mt-3 max-w-2xl text-[clamp(1.5rem,4vw,2rem)] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-3xl xl:text-[2.75rem]"
               style={{ fontFamily: t.heading }}
             >
               {product.name}
@@ -474,27 +455,20 @@ function ProductPage() {
               <span className="opacity-55">
                 {ratingCount} {ratingCount === 1 ? "review" : "reviews"}
               </span>
-              <span className="opacity-35">•</span>
-              <a
-                href="#customer-reviews"
-                className="font-medium underline underline-offset-4 opacity-70 hover:opacity-100"
-              >
-                Read customer feedback
-              </a>
             </div>
             <div
-              className="mt-6 flex flex-wrap items-end gap-3 border-b pb-6"
+              className="mt-6 flex flex-wrap items-end gap-3 border-b pb-6 sm:pb-8"
               style={{ borderColor: t.line }}
             >
               <p
-                className="text-3xl font-semibold tracking-tight sm:text-4xl"
+                className="text-[clamp(1.5rem,4vw,2rem)] font-bold tracking-tight sm:text-3xl"
                 style={{ color: t.accent }}
               >
                 {naira(product.price)}
               </p>
               {product.meta && <span className="pb-1 text-xs opacity-55">{product.meta}</span>}
             </div>
-            <p className="mt-6 max-w-2xl text-[15px] leading-7 opacity-70">
+            <p className="mt-6 max-w-2xl text-[14px] leading-7 opacity-70 sm:text-base">
               {product.desc || "Contact the store for more information about this item."}
             </p>
 
@@ -513,7 +487,7 @@ function ProductPage() {
                         type="button"
                         key={option}
                         onClick={() => setSel((current) => ({ ...current, [label]: index }))}
-                        className="border px-4 py-2.5 text-xs font-medium transition"
+                        className="border px-4 py-2.5 text-xs font-medium transition whitespace-nowrap"
                         style={
                           index === (sel[label] ?? 0)
                             ? {
@@ -545,7 +519,7 @@ function ProductPage() {
                         type="button"
                         onClick={() => setDay(index)}
                         key={date}
-                        className="shrink-0 border px-4 py-2.5 text-xs font-medium"
+                        className="shrink-0 border px-4 py-2.5 text-xs font-medium whitespace-nowrap"
                         style={
                           index === day
                             ? {
@@ -584,15 +558,15 @@ function ProductPage() {
               </div>
             </div>
 
-            <div className="mt-7 hidden flex-col gap-3 sm:flex sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:flex sm:flex-row">
               <div
-                className="flex w-fit items-center gap-4 border px-3 py-2.5"
-                style={{ borderColor: t.line, borderRadius: t.radius }}
+                className="flex w-fit items-center gap-3 border rounded-xl px-3 py-2.5"
+                style={{ borderColor: t.line }}
               >
                 <button
                   aria-label="Decrease quantity"
                   onClick={() => setQty(Math.max(1, qty - 1))}
-                  className="grid size-7 place-items-center"
+                  className="grid size-8 place-items-center text-muted-foreground hover:bg-muted rounded-full"
                 >
                   <Minus className="size-4" />
                 </button>
@@ -600,7 +574,7 @@ function ProductPage() {
                 <button
                   aria-label="Increase quantity"
                   onClick={() => setQty(qty + 1)}
-                  className="grid size-7 place-items-center"
+                  className="grid size-8 place-items-center text-muted-foreground hover:bg-muted rounded-full"
                 >
                   <Plus className="size-4" />
                 </button>
@@ -608,12 +582,11 @@ function ProductPage() {
               <button
                 onClick={add}
                 disabled={!available}
-                className="flex min-h-12 flex-1 items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold transition hover:brightness-95 active:scale-[.99] disabled:cursor-not-allowed"
+                className="flex min-h-12 flex-1 items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold transition hover:brightness-95 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-50"
                 style={{
                   background: t.accent,
                   color: t.accentInk,
                   borderRadius: t.radius,
-                  opacity: available ? 1 : 0.5,
                 }}
               >
                 {available
@@ -622,7 +595,7 @@ function ProductPage() {
                 <ChevronRight className="size-4" />
               </button>
             </div>
-            <p className="mt-3 text-center text-[11px] opacity-50 sm:text-left">
+            <p className="mt-3 text-center text-[11px] opacity-50 sm:text-left sm:mt-4">
               Secure checkout · Your order is managed through Peniel
             </p>
           </section>
@@ -641,14 +614,14 @@ function ProductPage() {
         >
           <div className="mx-auto flex max-w-lg items-center gap-3">
             <div
-              className="flex h-11 shrink-0 items-center gap-2 border px-2"
-              style={{ borderColor: t.line, borderRadius: t.radius }}
+              className="flex h-11 shrink-0 items-center gap-2 border rounded-xl px-2"
+              style={{ borderColor: t.line }}
             >
               <button
                 type="button"
                 aria-label="Decrease quantity"
                 onClick={() => setQty(Math.max(1, qty - 1))}
-                className="grid size-8 place-items-center"
+                className="grid size-8 place-items-center text-muted-foreground hover:bg-muted rounded-full"
               >
                 <Minus className="size-4" />
               </button>
@@ -657,7 +630,7 @@ function ProductPage() {
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQty(qty + 1)}
-                className="grid size-8 place-items-center"
+                className="grid size-8 place-items-center text-muted-foreground hover:bg-muted rounded-full"
               >
                 <Plus className="size-4" />
               </button>
@@ -666,8 +639,8 @@ function ProductPage() {
               type="button"
               onClick={add}
               disabled={!available}
-              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-4 text-xs font-semibold disabled:opacity-50"
-              style={{ background: t.accent, color: t.accentInk, borderRadius: t.radius }}
+              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-4 text-sm font-semibold disabled:opacity-50 rounded-xl"
+              style={{ background: t.accent, color: t.accentInk }}
             >
               <span className="truncate">
                 {available ? (isService ? "Add booking" : "Add to cart") : "Unavailable"}
